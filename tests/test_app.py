@@ -72,6 +72,10 @@ class HelperTests(unittest.TestCase):
             os.path.dirname(APP), "packaging", "xampp-mysql.sh")
         self.assertTrue(os.access(wrapper, os.X_OK))
 
+    def test_updater_is_executable(self):
+        updater = os.path.join(os.path.dirname(APP), "update.sh")
+        self.assertTrue(os.access(updater, os.X_OK))
+
     def test_int_setting_fallback(self):
         self.assertEqual(panel.int_setting("missing", "value", 42), 42)
 

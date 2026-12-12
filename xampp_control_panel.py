@@ -31,7 +31,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -1096,6 +1096,8 @@ class Panel(Gtk.ApplicationWindow):
              "Open htdocs in the file manager to edit files"),
             ("phpMyAdmin", lambda: self._open_web(
                 "http://127.0.0.1/phpmyadmin/"), "Open phpMyAdmin"),
+            ("Update", self._open_updater,
+             "Check for and install the latest version"),
         ):
             button = Gtk.Button(label=text)
             button.get_style_context().add_class("flatlink")
@@ -1467,6 +1469,16 @@ class Panel(Gtk.ApplicationWindow):
             command += " -p"
         if open_terminal(XAMPP_ROOT, command):
             self._log("Opened the MySQL console (XAMPP client, user root).")
+        else:
+            self._log("Could not find a terminal emulator.", "err")
+
+    def _open_updater(self):
+        updater = os.path.join(APP_DIR, "update.sh")
+        if not os.path.isfile(updater):
+            self._log("Updater not found \u2014 reinstall the panel.", "err")
+            return
+        if open_terminal(XAMPP_ROOT, shlex.quote(updater)):
+            self._log("Opened the updater in a terminal.")
         else:
             self._log("Could not find a terminal emulator.", "err")
 

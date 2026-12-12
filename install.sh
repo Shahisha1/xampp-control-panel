@@ -84,6 +84,7 @@ install -m 0644 "$HERE/assets/xampp.svg" \
     "$ICON_DIR/xampp-control-panel.svg"
 install -m 0755 "$HERE/packaging/askpass.sh" "$APP_DIR/askpass.sh"
 install -m 0755 "$HERE/packaging/xampp-mysql.sh" "$BIN_DIR/xampp-mysql"
+install -m 0755 "$HERE/update.sh" "$APP_DIR/update.sh"
 
 say "Writing settings"
 if [ -f "$SETTINGS" ]; then
@@ -124,6 +125,12 @@ cat > "$BIN_DIR/xampp-control-panel" <<EOF
 exec python3 "$APP_DIR/xampp_control_panel.py" "\$@"
 EOF
 chmod 0755 "$BIN_DIR/xampp-control-panel"
+
+cat > "$BIN_DIR/xampp-control-panel-update" <<EOF
+#!/bin/sh
+exec "$APP_DIR/update.sh" "\$@"
+EOF
+chmod 0755 "$BIN_DIR/xampp-control-panel-update"
 
 sed -e "s|@EXEC@|$BIN_DIR/xampp-control-panel|g" \
     -e "s|@ICON@|xampp-control-panel|g" \

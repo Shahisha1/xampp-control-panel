@@ -36,6 +36,7 @@ fi
 echo "==> Removing user files"
 rm -rf "$DATA_HOME/xampp-control-panel"
 rm -f "$HOME/.local/bin/xampp-control-panel"
+rm -f "$HOME/.local/bin/xampp-control-panel-update"
 rm -f "$HOME/.local/bin/xampp-mysql"
 rm -f "$DATA_HOME/applications/xampp-control-panel.desktop"
 rm -f "$DATA_HOME/applications/xampp-localhost.desktop"

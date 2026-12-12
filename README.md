@@ -19,7 +19,8 @@ the Windows build) and works with any XAMPP for Linux installation.
 - **Console** with timestamped, colour-coded command output.
 - **Admin**, **Config** and **Logs** buttons for each module.
 - **Quick actions**: Config menu, Netstat, Shell, MySQL console, Explorer
-  (localhost), Files, phpMyAdmin and Help.
+  (localhost), Files, phpMyAdmin, Update and Help.
+- **Built-in updater** with version check, validation, rollback and restart.
 - **Windows 11 inspired light theme** with a custom titlebar.
 - Remembers window size, debounces double-clicks, and disables Start while a
   service is already running.
@@ -73,7 +74,7 @@ xampp-control-panel
 ### From a downloaded archive
 
 ```sh
-tar -xzf xampp-control-panel-1.1.0.tar.gz
+tar -xzf xampp-control-panel-1.2.0.tar.gz
 cd xampp-control-panel
 chmod +x install.sh packaging/*.sh   # not needed after a git clone
 ./install.sh
@@ -94,6 +95,38 @@ chmod +x install.sh packaging/*.sh   # not needed after a git clone
 The app will then show a graphical `sudo` prompt for every start/stop (requires
 `zenity`). `htdocs` and the config files stay owned by root.
 
+## Updating
+
+No manual reinstall is needed:
+
+```sh
+xampp-control-panel-update
+```
+
+or click **Update** in the panel footer. The updater:
+
+1. compares the installed and available versions;
+2. downloads the latest source, or pulls it when run inside a git checkout;
+3. validates it — Python compile, unit tests and shell syntax;
+4. backs up the installed copy, runs `install.sh --no-privileges`, and restores
+   the backup if anything fails;
+5. restarts the panel if it was running.
+
+Options:
+
+```sh
+xampp-control-panel-update --check        # only report available versions
+xampp-control-panel-update --source DIR   # install from a local tree
+xampp-control-panel-update -y --no-restart
+```
+
+The repository is private, so the updater authenticates through `gh auth login`
+or a `GITHUB_TOKEN` environment variable. Without either, download a new
+archive and run `./install.sh` once.
+
+Updates do not touch the privileged configuration (sudoers/helpers). If a
+release changes those, run `./install.sh` once from the new tree.
+
 ## Usage
 
 | Action | What it does |
@@ -110,6 +143,7 @@ The app will then show a graphical `sudo` prompt for every start/stop (requires
 | **Explorer** | Opens `http://localhost/` in your browser. |
 | **Files** | Opens `htdocs` in your file manager for editing. |
 | **phpMyAdmin** | Opens `http://127.0.0.1/phpmyadmin/`. |
+| **Update** | Checks for and installs the latest version. |
 
 The editor is chosen from the `editor` setting in
 `~/.config/xampp-control-panel/settings.ini` (for example `code` or `kate`),
@@ -213,6 +247,7 @@ XAMPP itself is not touched.
 | --- | --- |
 | `~/.local/share/xampp-control-panel/` | Application code and icon |
 | `~/.local/bin/xampp-control-panel` | Launcher |
+| `~/.local/bin/xampp-control-panel-update` | Updater launcher |
 | `~/.local/bin/xampp-mysql` | MySQL client wrapper for XAMPP's socket |
 | `~/.local/share/applications/xampp-control-panel.desktop` | Menu entry |
 | `~/.local/share/applications/xampp-localhost.desktop` | “XAMPP localhost” shortcut |
