@@ -18,8 +18,8 @@ the Windows build) and works with any XAMPP for Linux installation.
 - **PIDs and ports** for every module, with the full process list in a tooltip.
 - **Console** with timestamped, colour-coded command output.
 - **Admin**, **Config** and **Logs** buttons for each module.
-- **Quick actions**: Config menu, Netstat, Shell, Explorer (localhost), Files,
-  phpMyAdmin and Help.
+- **Quick actions**: Config menu, Netstat, Shell, MySQL console, Explorer
+  (localhost), Files, phpMyAdmin and Help.
 - **Windows 11 inspired light theme** with a custom titlebar.
 - Remembers window size, debounces double-clicks, and disables Start while a
   service is already running.
@@ -73,7 +73,7 @@ xampp-control-panel
 ### From a downloaded archive
 
 ```sh
-tar -xzf xampp-control-panel-1.0.0.tar.gz
+tar -xzf xampp-control-panel-1.1.0.tar.gz
 cd xampp-control-panel
 chmod +x install.sh packaging/*.sh   # not needed after a git clone
 ./install.sh
@@ -105,7 +105,8 @@ The app will then show a graphical `sudo` prompt for every start/stop (requires
 | **Logs** | Opens the newest log file for that module. |
 | **Config ▾** | Opens `httpd.conf`, `php.ini`, `my.cnf` or phpMyAdmin's config. |
 | **Netstat** | Lists listening TCP sockets. |
-| **Shell** | Opens a terminal in the XAMPP directory. |
+| **Shell** | Opens a terminal with XAMPP's `php`/`mysql` tools on `PATH`. |
+| **MySQL** | Opens the XAMPP MySQL client as `root` in a terminal. |
 | **Explorer** | Opens `http://localhost/` in your browser. |
 | **Files** | Opens `htdocs` in your file manager for editing. |
 | **phpMyAdmin** | Opens `http://127.0.0.1/phpmyadmin/`. |
@@ -163,6 +164,40 @@ download launches another one, which is the “infinite loop”. Switching that
 entry to **Save File** stops it. The same fix lives in `about:settings`
 (Applications) and applies to all Firefox profiles.
 
+## MySQL command line
+
+XAMPP runs its own MySQL/MariaDB server, with the socket at
+`/opt/lampp/var/mysql/mysql.sock`. The distribution's `mysql` command uses
+`/run/mysqld/mysqld.sock` instead, so this fails:
+
+```sh
+mysql -u root -p
+# ERROR 2002 (HY000): Can't connect to local server through socket ...
+```
+
+Use the client that ships with XAMPP:
+
+```sh
+xampp-mysql                    # installed by install.sh, defaults to -u root
+/opt/lampp/bin/mysql -u root   # equivalent
+```
+
+Or keep the system client and point it at XAMPP's socket:
+
+```sh
+mysql --socket=/opt/lampp/var/mysql/mysql.sock --skip-ssl -u root
+```
+
+`--skip-ssl` is required because the distribution client insists on TLS while
+XAMPP's MariaDB build has SSL disabled.
+
+XAMPP's `root` account has **no password** by default, so press Enter at the
+prompt. If you set one, both commands ask for it.
+
+The panel's **MySQL** button opens the correct client in a terminal, and
+**Shell** opens a terminal whose `PATH` starts with `/opt/lampp/bin`, so
+`mysql`, `php`, `phpize` and friends resolve to the XAMPP versions.
+
 ## Uninstall
 
 ```sh
@@ -178,6 +213,7 @@ XAMPP itself is not touched.
 | --- | --- |
 | `~/.local/share/xampp-control-panel/` | Application code and icon |
 | `~/.local/bin/xampp-control-panel` | Launcher |
+| `~/.local/bin/xampp-mysql` | MySQL client wrapper for XAMPP's socket |
 | `~/.local/share/applications/xampp-control-panel.desktop` | Menu entry |
 | `~/.local/share/applications/xampp-localhost.desktop` | “XAMPP localhost” shortcut |
 | `~/.config/xampp-control-panel/settings.ini` | Settings and window size |

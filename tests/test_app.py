@@ -61,6 +61,17 @@ class HelperTests(unittest.TestCase):
     def test_mysql_socket_is_absolute(self):
         self.assertTrue(panel.mysql_socket().startswith("/"))
 
+    def test_mysql_console_uses_xampp_client_and_config(self):
+        command = panel.mysql_console_command()
+        self.assertIn(os.path.join(panel.XAMPP_ROOT, "bin", "mysql"), command)
+        self.assertIn("--defaults-file=", command)
+        self.assertIn("-u root", command)
+
+    def test_mysql_wrapper_is_executable(self):
+        wrapper = os.path.join(
+            os.path.dirname(APP), "packaging", "xampp-mysql.sh")
+        self.assertTrue(os.access(wrapper, os.X_OK))
+
     def test_int_setting_fallback(self):
         self.assertEqual(panel.int_setting("missing", "value", 42), 42)
 

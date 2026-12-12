@@ -83,6 +83,7 @@ install -m 0644 "$HERE/assets/xampp.svg" "$APP_DIR/xampp.svg"
 install -m 0644 "$HERE/assets/xampp.svg" \
     "$ICON_DIR/xampp-control-panel.svg"
 install -m 0755 "$HERE/packaging/askpass.sh" "$APP_DIR/askpass.sh"
+install -m 0755 "$HERE/packaging/xampp-mysql.sh" "$BIN_DIR/xampp-mysql"
 
 say "Writing settings"
 if [ -f "$SETTINGS" ]; then

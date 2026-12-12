@@ -31,7 +31,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -324,30 +324,55 @@ def open_path(path):
         pass
 
 
-def open_terminal(cwd):
-    """Open a terminal in *cwd*, trying common terminal emulators."""
+def mysql_console_command():
+    """Command that opens XAMPP's own MySQL client with its socket config."""
+    client = os.path.join(XAMPP_ROOT, "bin", "mysql")
+    defaults = os.path.join(XAMPP_ROOT, "etc", "my.cnf")
+    return " ".join((shlex.quote(client),
+                     f"--defaults-file={shlex.quote(defaults)}",
+                     "-u", "root"))
+
+
+def open_terminal(cwd, command=None):
+    """Open a terminal in *cwd*, optionally running *command*.
+
+    XAMPP's bin directory is prepended to PATH so ``php``, ``mysql`` and the
+    other bundled tools resolve to the XAMPP versions inside that terminal.
+    """
     quoted = shlex.quote(cwd)
-    shell_cmd = f"cd {quoted} && exec \"${{SHELL:-sh}}\""
+    if command:
+        shell_cmd = (f"cd {quoted} && {command}; "
+                     "exec \"${SHELL:-sh}\"")
+    else:
+        shell_cmd = f"cd {quoted} && exec \"${{SHELL:-sh}}\""
+
+    env = dict(os.environ)
+    env["PATH"] = (os.path.join(XAMPP_ROOT, "bin") + os.pathsep
+                   + env.get("PATH", ""))
+
     candidates = []
     env_terminal = os.environ.get("TERMINAL")
-    if env_terminal:
+    if env_terminal and not command:
         candidates.append([env_terminal, "--working-directory", cwd])
     candidates.extend([
-        ["kitty", "--directory", cwd],
-        ["alacritty", "--working-directory", cwd],
-        ["foot", "--working-directory", cwd],
-        ["gnome-terminal", "--working-directory", cwd],
-        ["konsole", "--workdir", cwd],
-        ["xfce4-terminal", "--working-directory", cwd],
+        ["kitty", "--directory", cwd, "sh", "-c", shell_cmd],
+        ["alacritty", "--working-directory", cwd,
+         "-e", "sh", "-c", shell_cmd],
+        ["foot", "--working-directory", cwd, "sh", "-c", shell_cmd],
+        ["gnome-terminal", "--working-directory", cwd,
+         "--", "sh", "-c", shell_cmd],
+        ["konsole", "--workdir", cwd, "-e", "sh", "-c", shell_cmd],
+        ["xfce4-terminal", "--working-directory", cwd,
+         "-e", f"sh -c {shlex.quote(shell_cmd)}"],
         ["x-terminal-emulator", "-e", "sh", "-c", shell_cmd],
         ["xterm", "-e", "sh", "-c", shell_cmd],
     ])
-    for command in candidates:
-        if shutil.which(command[0]):
+    for candidate in candidates:
+        if shutil.which(candidate[0]):
             try:
                 subprocess.Popen(
-                    command, stdout=DEVNULL, stderr=DEVNULL,
-                    start_new_session=True,
+                    candidate, stdout=DEVNULL, stderr=DEVNULL,
+                    env=env, start_new_session=True,
                 )
                 return True
             except OSError:
@@ -1059,7 +1084,10 @@ class Panel(Gtk.ApplicationWindow):
         bar.pack_start(self._build_config_menu(), False, False, 0)
         for text, callback, tip in (
             ("Netstat", self._show_netstat, "Show listening TCP ports"),
-            ("Shell", self._open_shell, "Open a terminal in the XAMPP folder"),
+            ("Shell", self._open_shell,
+             "Open a terminal with XAMPP's php/mysql tools on PATH"),
+            ("MySQL", self._open_mysql_console,
+             "Open the XAMPP MySQL console as root"),
             ("Explorer", lambda: self._open_web(
                 "http://localhost/"),
              "Open your htdocs site in the browser (http://localhost/)"),
@@ -1412,6 +1440,33 @@ class Panel(Gtk.ApplicationWindow):
     def _open_shell(self):
         if os.path.isdir(XAMPP_ROOT) and open_terminal(XAMPP_ROOT):
             self._log(f"Opened a terminal in {XAMPP_ROOT}")
+        else:
+            self._log("Could not find a terminal emulator.", "err")
+
+    @staticmethod
+    def _mysql_needs_password():
+        client = os.path.join(XAMPP_ROOT, "bin", "mysql")
+        defaults = os.path.join(XAMPP_ROOT, "etc", "my.cnf")
+        try:
+            probe = subprocess.run(
+                [client, f"--defaults-file={defaults}", "-u", "root",
+                 "-e", "SELECT 1"],
+                stdout=DEVNULL, stderr=DEVNULL, timeout=4,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return probe.returncode != 0
+
+    def _open_mysql_console(self):
+        mysql = next((m for m in MODULES if m.key == "mysql"), None)
+        if mysql is not None and not self._status(mysql)[0]:
+            self._log("MySQL is not running \u2014 start it first.", "err")
+            return
+        command = mysql_console_command()
+        if self._mysql_needs_password():
+            command += " -p"
+        if open_terminal(XAMPP_ROOT, command):
+            self._log("Opened the MySQL console (XAMPP client, user root).")
         else:
             self._log("Could not find a terminal emulator.", "err")
 
