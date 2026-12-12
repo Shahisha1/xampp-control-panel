@@ -1,0 +1,157 @@
+# XAMPP Control Panel for Linux
+
+A native GTK 3 desktop app that gives **XAMPP for Linux** the control panel it
+never shipped: a clean, Windows 11–style window to start and stop Apache,
+MySQL/MariaDB and ProFTPD, watch their PIDs and ports, and jump straight to
+logs, configuration files, phpMyAdmin and your `htdocs` folder.
+
+![XAMPP Control Panel screenshot](screenshots/panel.png)
+
+It runs the real XAMPP binaries from `/opt/lampp` (no Wine, no wrapper around
+the Windows build) and works with any XAMPP for Linux installation.
+
+## Features
+
+- **Start / Stop** each service, plus **Start All** and **Stop All**.
+- **Live status** read from the process table, so MariaDB is detected correctly
+  even when XAMPP's own `status` command cannot see it.
+- **PIDs and ports** for every module, with the full process list in a tooltip.
+- **Console** with timestamped, colour-coded command output.
+- **Admin**, **Config** and **Logs** buttons for each module.
+- **Quick actions**: Config menu, Netstat, Shell, Explorer, phpMyAdmin and Help.
+- **Windows 11 inspired light theme** with a custom titlebar.
+- Remembers window size, debounces double-clicks, and disables Start while a
+  service is already running.
+- Keyboard shortcuts: `F5` refresh, `Ctrl+L` clear console, `Ctrl+Q` quit.
+- Installs a menu entry and a launcher; one command to install, one to remove.
+
+## Requirements
+
+- Linux with GTK 3 and PyGObject.
+- XAMPP for Linux installed (default `/opt/lampp`; override with `XAMPP_ROOT`).
+- `sudo`, and ideally `zenity` (graphical password prompt) and `acl`
+  (`setfacl`, for writable `htdocs`/configs and readable logs).
+
+Install the dependencies:
+
+```sh
+# Arch / CachyOS / Manjaro
+sudo pacman -S python-gobject gtk3 zenity acl
+
+# Debian / Ubuntu / Linux Mint
+sudo apt install python3-gi gir1.2-gtk-3.0 zenity acl
+
+# Fedora
+sudo dnf install python3-gobject gtk3 zenity acl
+```
+
+Tested on CachyOS (Arch-based) with XAMPP 8.5.13, PHP 8.5 and MariaDB 10.11.
+
+## Install
+
+```sh
+git clone https://github.com/Shahisha1/xampp-control-panel.git
+cd xampp-control-panel
+./install.sh
+```
+
+The installer:
+
+1. copies the app into `~/.local/share/xampp-control-panel`,
+2. creates `~/.local/bin/xampp-control-panel` and a desktop entry,
+3. asks for your password once to allow passwordless start/stop of **only**
+   the XAMPP service commands, and to grant your user access to `htdocs`,
+   the configuration files and the logs.
+
+Launch **XAMPP Control Panel** from your application menu, or run:
+
+```sh
+xampp-control-panel
+```
+
+### Try it without installing
+
+```sh
+./run.sh
+```
+
+### Install without the privileged step
+
+```sh
+./install.sh --no-privileges
+```
+
+The app will then show a graphical `sudo` prompt for every start/stop (requires
+`zenity`). `htdocs` and the config files stay owned by root.
+
+## Usage
+
+| Action | What it does |
+| --- | --- |
+| **Start / Stop** | Starts or stops that service through `/opt/lampp/xampp`. |
+| **Start All / Stop All** | Applies the action to every module that needs it. |
+| **Admin** | Opens the module's web interface (localhost or phpMyAdmin). |
+| **Config** | Opens the module's configuration file in your editor. |
+| **Logs** | Opens the newest log file for that module. |
+| **Config ▾** | Opens `httpd.conf`, `php.ini`, `my.cnf` or phpMyAdmin's config. |
+| **Netstat** | Lists listening TCP sockets. |
+| **Shell** | Opens a terminal in the XAMPP directory. |
+| **Explorer** | Opens `htdocs` in your file manager. |
+| **phpMyAdmin** | Opens `http://127.0.0.1/phpmyadmin/`. |
+
+The editor is chosen from the `editor` setting in
+`~/.config/xampp-control-panel/settings.ini` (for example `code` or `kate`),
+falling back to `$EDITOR`, then common editors and finally `xdg-open`.
+
+## Why the panel does not rely on `xampp status`
+
+XAMPP 8.x ships **MariaDB**, whose daemon is named `mariadbd`, but XAMPP's
+`status` and `startmysql` checks look for a process called `mysqld`. As a
+result:
+
+- `xampp status` may say “MySQL is not running” while MariaDB is running.
+- `xampp startmysql` can start a **second** server when one is already running;
+  the duplicate cannot bind port 3306 and may delete the shared PID file.
+
+The control panel avoids both problems: it reads the process table for status,
+refuses to start a service that is already running, and stops MySQL gracefully
+with `mysqladmin` (or the installed helper) instead of trusting the PID file.
+You can keep using `xampp` from a terminal; just be aware of the quirk above.
+
+## Uninstall
+
+```sh
+./uninstall.sh
+```
+
+This removes the user files, desktop entry and the privileged configuration.
+XAMPP itself is not touched.
+
+## Files installed
+
+| Path | Purpose |
+| --- | --- |
+| `~/.local/share/xampp-control-panel/` | Application code and icon |
+| `~/.local/bin/xampp-control-panel` | Launcher |
+| `~/.local/share/applications/xampp-control-panel.desktop` | Menu entry |
+| `~/.config/xampp-control-panel/settings.ini` | Settings and window size |
+| `/etc/sudoers.d/xampp-control-panel` | Passwordless service control |
+| `/usr/local/lib/xampp-control-panel/stop-mysql` | Graceful MariaDB stop helper |
+
+## Development
+
+```sh
+./run.sh                                       # run from the checkout
+python3 -m unittest discover -s tests -v       # unit tests
+python3 xampp_control_panel.py --version
+```
+
+The code is a single, dependency-light file (`xampp_control_panel.py`); the
+installer scripts live in `packaging/`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+XAMPP is a trademark of Apache Friends. This project is an independent
+front-end and is not affiliated with or endorsed by Apache Friends.

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=XAMPP Control Panel
+GenericName=Local web server manager
+Comment=Start, stop and manage XAMPP services (Apache, MySQL, ProFTPD)
+Exec=@EXEC@
+Icon=@ICON@
+Terminal=false
+Categories=Development;WebDevelopment;
+Keywords=xampp;apache;mysql;mariadb;php;proftpd;localhost;
+StartupNotify=true
+StartupWMClass=@WMCLASS@

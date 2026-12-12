@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Small unit tests for the non-GUI helpers of the control panel."""
+
+import importlib.util
+import os
+import sys
+import unittest
+
+APP = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "xampp_control_panel.py",
+)
+
+spec = importlib.util.spec_from_file_location("xampp_control_panel", APP)
+panel = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = panel
+spec.loader.exec_module(panel)
+
+
+class HelperTests(unittest.TestCase):
+    def test_version_is_semver_like(self):
+        parts = panel.__version__.split(".")
+        self.assertEqual(len(parts), 3)
+        self.assertTrue(all(part.isdigit() for part in parts))
+
+    def test_clean_output_removes_ncurses_noise(self):
+        raw = (
+            "/bin/sh: /opt/lampp/lib/libncursesw.so.6: no version information "
+            "available (required by /usr/lib/libreadline.so.8)\n"
+            "egrep: warning: egrep is obsolescent; using grep -E\n"
+            "XAMPP: Starting Apache...ok.\n"
+        )
+        cleaned = panel.clean_output(raw)
+        self.assertIn("XAMPP: Starting Apache...ok.", cleaned)
+        self.assertNotIn("no version information", cleaned)
+        self.assertNotIn("egrep: warning", cleaned)
+
+    def test_read_pids_finds_this_process(self):
+        pids = panel.read_pids(sys.argv[0] or "python")
+        self.assertIn(os.getpid(), pids)
+
+    def test_primary_pid(self):
+        self.assertEqual(panel.primary_pid([12, 5, 9]), 5)
+        self.assertIsNone(panel.primary_pid([]))
+
+    def test_xampp_root(self):
+        root = panel.detect_xampp_root()
+        self.assertTrue(os.path.isdir(root))
+
+    def test_modules(self):
+        keys = [module.key for module in panel.MODULES]
+        self.assertEqual(keys, ["apache", "mysql", "proftpd"])
+        for module in panel.MODULES:
+            self.assertTrue(module.ports)
+            self.assertTrue(module.markers)
+
+    def test_proftpd_marker_survives_process_title_rewrite(self):
+        proftpd = next(m for m in panel.MODULES if m.key == "proftpd")
+        self.assertIn("proftpd: (", proftpd.markers)
+
+    def test_mysql_socket_is_absolute(self):
+        self.assertTrue(panel.mysql_socket().startswith("/"))
+
+    def test_int_setting_fallback(self):
+        self.assertEqual(panel.int_setting("missing", "value", 42), 42)
+
+
+if __name__ == "__main__":
+    unittest.main()
