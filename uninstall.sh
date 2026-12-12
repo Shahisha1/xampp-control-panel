@@ -37,6 +37,7 @@ echo "==> Removing user files"
 rm -rf "$DATA_HOME/xampp-control-panel"
 rm -f "$HOME/.local/bin/xampp-control-panel"
 rm -f "$DATA_HOME/applications/xampp-control-panel.desktop"
+rm -f "$DATA_HOME/applications/xampp-localhost.desktop"
 rm -f "$DATA_HOME/icons/hicolor/scalable/apps/xampp-control-panel.svg"
 rm -rf "$CONFIG_HOME/xampp-control-panel"
 
@@ -45,7 +46,7 @@ update-desktop-database "$DATA_HOME/applications" >/dev/null 2>&1 || true
 
 if [ "$SKIP_PRIVILEGES" -eq 0 ]; then
     echo "==> Removing privileged configuration"
-    if ! sudo "$HERE/packaging/remove-system.sh" "$USER" "$XROOT"; then
+    if ! sudo bash "$HERE/packaging/remove-system.sh" "$USER" "$XROOT"; then
         echo "warning: could not remove the sudoers rule. Remove these manually:" >&2
         echo "  /etc/sudoers.d/xampp-control-panel" >&2
         echo "  /usr/local/lib/xampp-control-panel" >&2

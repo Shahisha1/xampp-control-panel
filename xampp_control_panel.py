@@ -1060,8 +1060,12 @@ class Panel(Gtk.ApplicationWindow):
         for text, callback, tip in (
             ("Netstat", self._show_netstat, "Show listening TCP ports"),
             ("Shell", self._open_shell, "Open a terminal in the XAMPP folder"),
-            ("Explorer", lambda: self._open_dir(
-                os.path.join(XAMPP_ROOT, "htdocs")), "Open the web root"),
+            ("Explorer", lambda: self._open_web(
+                "http://localhost/"),
+             "Open your htdocs site in the browser (http://localhost/)"),
+            ("Files", lambda: self._open_dir(
+                os.path.join(XAMPP_ROOT, "htdocs")),
+             "Open htdocs in the file manager to edit files"),
             ("phpMyAdmin", lambda: self._open_web(
                 "http://127.0.0.1/phpmyadmin/"), "Open phpMyAdmin"),
         ):
@@ -1378,6 +1382,7 @@ class Panel(Gtk.ApplicationWindow):
             return
         if not self._apache_running():
             self._log("Apache is not running \u2014 start it first.", "err")
+            return
         open_url(url)
         self._log(f"Opened {url}")
 

@@ -130,15 +130,49 @@ sed -e "s|@EXEC@|$BIN_DIR/xampp-control-panel|g" \
     "$HERE/packaging/xampp-control-panel.desktop.in" \
     > "$DESKTOP_DIR/xampp-control-panel.desktop"
 chmod 0644 "$DESKTOP_DIR/xampp-control-panel.desktop"
+install -m 0644 "$HERE/packaging/xampp-localhost.desktop" \
+    "$DESKTOP_DIR/xampp-localhost.desktop"
 
 gtk-update-icon-cache -f -t "$DATA_HOME/icons/hicolor" >/dev/null 2>&1 || true
 update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
 
+say "Configuring .php file associations"
+if command -v xdg-mime >/dev/null 2>&1; then
+    current_handler="$(xdg-mime query default text/x-php 2>/dev/null || true)"
+    case "$current_handler" in
+        ""|firefox*.desktop|chromium*.desktop|google-chrome*.desktop|\
+        brave*.desktop|microsoft-edge*.desktop|org.gnome.Epiphany.desktop)
+            php_editor=""
+            for candidate in \
+                code.desktop com.microsoft.VSCode.desktop codium.desktop \
+                org.gnome.TextEditor.desktop org.kde.kate.desktop \
+                org.gnome.gedit.desktop gedit.desktop; do
+                if [ -f "/usr/share/applications/$candidate" ] || \
+                   [ -f "$HOME/.local/share/applications/$candidate" ]; then
+                    php_editor="$candidate"
+                    break
+                fi
+            done
+            if [ -n "$php_editor" ]; then
+                xdg-mime default "$php_editor" text/x-php \
+                    application/x-httpd-php application/x-php
+                say "  .php files open in $php_editor for editing (not a browser)"
+            else
+                warn "No text editor found for .php files. Set one in your file"
+                warn "manager to avoid the browser download loop."
+            fi
+            ;;
+        *)
+            say "  Keeping your existing .php handler: $current_handler"
+            ;;
+    esac
+fi
+
 if [ "$SKIP_PRIVILEGES" -eq 0 ]; then
     say "Requesting administrator rights for service control"
-    if ! sudo "$HERE/packaging/setup-system.sh" "$USER" "$XROOT"; then
+    if ! sudo bash "$HERE/packaging/setup-system.sh" "$USER" "$XROOT"; then
         warn "Privileged setup failed. You can rerun it later with:"
-        warn "  sudo $HERE/packaging/setup-system.sh \"$USER\" \"$XROOT\""
+        warn "  sudo bash $HERE/packaging/setup-system.sh \"$USER\" \"$XROOT\""
     fi
 fi
 

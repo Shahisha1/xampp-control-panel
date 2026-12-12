@@ -18,7 +18,8 @@ the Windows build) and works with any XAMPP for Linux installation.
 - **PIDs and ports** for every module, with the full process list in a tooltip.
 - **Console** with timestamped, colour-coded command output.
 - **Admin**, **Config** and **Logs** buttons for each module.
-- **Quick actions**: Config menu, Netstat, Shell, Explorer, phpMyAdmin and Help.
+- **Quick actions**: Config menu, Netstat, Shell, Explorer (localhost), Files,
+  phpMyAdmin and Help.
 - **Windows 11 inspired light theme** with a custom titlebar.
 - Remembers window size, debounces double-clicks, and disables Start while a
   service is already running.
@@ -69,6 +70,15 @@ Launch **XAMPP Control Panel** from your application menu, or run:
 xampp-control-panel
 ```
 
+### From a downloaded archive
+
+```sh
+tar -xzf xampp-control-panel-1.0.0.tar.gz
+cd xampp-control-panel
+chmod +x install.sh packaging/*.sh   # not needed after a git clone
+./install.sh
+```
+
 ### Try it without installing
 
 ```sh
@@ -96,7 +106,8 @@ The app will then show a graphical `sudo` prompt for every start/stop (requires
 | **Config ▾** | Opens `httpd.conf`, `php.ini`, `my.cnf` or phpMyAdmin's config. |
 | **Netstat** | Lists listening TCP sockets. |
 | **Shell** | Opens a terminal in the XAMPP directory. |
-| **Explorer** | Opens `htdocs` in your file manager. |
+| **Explorer** | Opens `http://localhost/` in your browser. |
+| **Files** | Opens `htdocs` in your file manager for editing. |
 | **phpMyAdmin** | Opens `http://127.0.0.1/phpmyadmin/`. |
 
 The editor is chosen from the `editor` setting in
@@ -118,6 +129,40 @@ refuses to start a service that is already running, and stops MySQL gracefully
 with `mysqladmin` (or the installed helper) instead of trusting the PID file.
 You can keep using `xampp` from a terminal; just be aware of the quirk above.
 
+## Opening `.php` files
+
+PHP is executed by Apache, so pages must be opened through the web server:
+
+```
+http://localhost/            # your htdocs site
+http://localhost/phpmyadmin/ # phpMyAdmin
+```
+
+The **Admin** buttons and the **Explorer** button use these addresses.
+
+Never open a PHP file with `file:///opt/lampp/htdocs/...`: the browser cannot run
+PHP from disk, and if the desktop is set to open `.php` files with a browser it
+can download/reopen the same file in a loop. **No Apache or XAMPP setting can
+change this — it must be opened through `http://localhost/`.**
+
+For editing, associate `.php` with a text editor. `install.sh` does this
+automatically when no editor (or a browser) is configured:
+
+```sh
+xdg-mime default com.microsoft.VSCode.desktop text/x-php
+# or the desktop file of your editor, e.g. org.gnome.TextEditor.desktop
+```
+
+In GNOME Files you can also right-click a `.php` file → **Open With** → choose
+your editor → **Set as Default**.
+
+In Firefox, if PHP files download endlessly, open **Settings → Applications**,
+find the PHP entry and choose **Save File** (not “Open with Firefox”). Firefox
+can otherwise be configured to *open PHP downloads with Firefox itself*: every
+download launches another one, which is the “infinite loop”. Switching that
+entry to **Save File** stops it. The same fix lives in `about:settings`
+(Applications) and applies to all Firefox profiles.
+
 ## Uninstall
 
 ```sh
@@ -134,6 +179,7 @@ XAMPP itself is not touched.
 | `~/.local/share/xampp-control-panel/` | Application code and icon |
 | `~/.local/bin/xampp-control-panel` | Launcher |
 | `~/.local/share/applications/xampp-control-panel.desktop` | Menu entry |
+| `~/.local/share/applications/xampp-localhost.desktop` | “XAMPP localhost” shortcut |
 | `~/.config/xampp-control-panel/settings.ini` | Settings and window size |
 | `/etc/sudoers.d/xampp-control-panel` | Passwordless service control |
 | `/usr/local/lib/xampp-control-panel/stop-mysql` | Graceful MariaDB stop helper |
