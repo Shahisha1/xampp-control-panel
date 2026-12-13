@@ -76,6 +76,9 @@ class HelperTests(unittest.TestCase):
         updater = os.path.join(os.path.dirname(APP), "update.sh")
         self.assertTrue(os.access(updater, os.X_OK))
 
+    def test_file_manager_rejects_missing_directory(self):
+        self.assertFalse(panel.open_file_manager("/no/such/directory"))
+
     def test_int_setting_fallback(self):
         self.assertEqual(panel.int_setting("missing", "value", 42), 42)
 

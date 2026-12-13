@@ -186,6 +186,11 @@ rm -rf "$backup"
 
 say "Updated to $latest"
 
+# Older versions installed an extra "XAMPP localhost" menu entry. Drop it.
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+rm -f "$data_home/applications/xampp-localhost.desktop"
+update-desktop-database "$data_home/applications" >/dev/null 2>&1 || true
+
 if [ "$NO_RESTART" -eq 0 ] \
    && pgrep -f '^python3 .*xampp_control_panel\.py' >/dev/null 2>&1; then
     say "Restarting the panel"

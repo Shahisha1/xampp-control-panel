@@ -31,7 +31,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 
-__version__ = "1.2.0"
+__version__ = "1.2.1"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -297,9 +297,80 @@ def open_url(url):
         pass
 
 
+def _desktop_command(desktop_id):
+    """Return the Exec command from a .desktop file, without field codes."""
+    if not desktop_id:
+        return None
+    data_home = os.environ.get(
+        "XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
+    for directory in (os.path.join(data_home, "applications"),
+                      "/usr/local/share/applications",
+                      "/usr/share/applications"):
+        path = os.path.join(directory, desktop_id)
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as handle:
+                in_entry = False
+                for line in handle:
+                    line = line.strip()
+                    if line.startswith("["):
+                        in_entry = line == "[Desktop Entry]"
+                    elif in_entry and line.startswith("Exec="):
+                        command = shlex.split(line[5:])
+                        return [part for part in command
+                                if not part.startswith("%")]
+        except OSError:
+            continue
+    return None
+
+
+def open_file_manager(path):
+    """Open a directory in a desktop file manager, never a web browser."""
+    if not os.path.isdir(path):
+        return False
+    for name in ("nautilus", "thunar", "dolphin", "nemo", "caja",
+                 "pcmanfm", "krusader"):
+        executable = shutil.which(name)
+        if executable is None:
+            continue
+        try:
+            subprocess.Popen(
+                [executable, path], stdout=DEVNULL, stderr=DEVNULL,
+                start_new_session=True,
+            )
+            return True
+        except OSError:
+            continue
+
+    # No known file manager on PATH. Use the desktop handler, but skip it if
+    # the association points at a browser (that is the file:// loop).
+    try:
+        handler = subprocess.run(
+            ["xdg-mime", "query", "default", "inode/directory"],
+            capture_output=True, text=True, timeout=3,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    browsers = ("firefox", "chrom", "brave", "edge", "opera", "vivaldi")
+    if not handler or any(name in handler.lower() for name in browsers):
+        return False
+    command = _desktop_command(handler)
+    if not command:
+        return False
+    try:
+        subprocess.Popen(
+            command + [path], stdout=DEVNULL, stderr=DEVNULL,
+            start_new_session=True,
+        )
+        return True
+    except OSError:
+        return False
+
+
 def open_path(path):
     if os.path.isdir(path):
-        open_url(path)
+        open_file_manager(path)
         return
     editor = setting("general", "editor").strip()
     if editor:
@@ -1392,11 +1463,12 @@ class Panel(Gtk.ApplicationWindow):
     def _open_dir(self, path):
         if self._debounced(("dir", path)):
             return
-        if os.path.isdir(path):
-            open_path(path)
+        if not os.path.isdir(path):
+            self._log(f"Not found: {path}", "err")
+        elif open_file_manager(path):
             self._log(f"Opened {path}")
         else:
-            self._log(f"Not found: {path}", "err")
+            self._log("No file manager found.", "err")
 
     def _open_file(self, path):
         if self._debounced(("file", path)):

@@ -138,8 +138,7 @@ sed -e "s|@EXEC@|$BIN_DIR/xampp-control-panel|g" \
     "$HERE/packaging/xampp-control-panel.desktop.in" \
     > "$DESKTOP_DIR/xampp-control-panel.desktop"
 chmod 0644 "$DESKTOP_DIR/xampp-control-panel.desktop"
-install -m 0644 "$HERE/packaging/xampp-localhost.desktop" \
-    "$DESKTOP_DIR/xampp-localhost.desktop"
+rm -f "$DESKTOP_DIR/xampp-localhost.desktop"
 
 gtk-update-icon-cache -f -t "$DATA_HOME/icons/hicolor" >/dev/null 2>&1 || true
 update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true

@@ -74,7 +74,7 @@ xampp-control-panel
 ### From a downloaded archive
 
 ```sh
-tar -xzf xampp-control-panel-1.2.0.tar.gz
+tar -xzf xampp-control-panel-1.2.1.tar.gz
 cd xampp-control-panel
 chmod +x install.sh packaging/*.sh   # not needed after a git clone
 ./install.sh
@@ -126,6 +126,9 @@ archive and run `./install.sh` once.
 
 Updates do not touch the privileged configuration (sudoers/helpers). If a
 release changes those, run `./install.sh` once from the new tree.
+
+Updates also remove the old **XAMPP localhost** menu entry that earlier
+versions installed. The panel's **Explorer** button does the same job.
 
 ## Usage
 
@@ -250,7 +253,6 @@ XAMPP itself is not touched.
 | `~/.local/bin/xampp-control-panel-update` | Updater launcher |
 | `~/.local/bin/xampp-mysql` | MySQL client wrapper for XAMPP's socket |
 | `~/.local/share/applications/xampp-control-panel.desktop` | Menu entry |
-| `~/.local/share/applications/xampp-localhost.desktop` | “XAMPP localhost” shortcut |
 | `~/.config/xampp-control-panel/settings.ini` | Settings and window size |
 | `/etc/sudoers.d/xampp-control-panel` | Passwordless service control |
 | `/usr/local/lib/xampp-control-panel/stop-mysql` | Graceful MariaDB stop helper |
