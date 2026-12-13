@@ -96,6 +96,23 @@ class HelperTests(unittest.TestCase):
     def test_greeting_is_not_empty(self):
         self.assertTrue(panel.greeting_text())
 
+    def test_theme_palettes_differ(self):
+        self.assertNotEqual(panel.build_css("light"), panel.build_css("dark"))
+
+    def test_line_icons_exist_for_both_themes(self):
+        for theme in ("light", "dark"):
+            for name in ("netstat", "shell", "mysql", "phpmyadmin",
+                         "explorer", "files", "copy", "refresh"):
+                self.assertIsNotNone(
+                    panel.asset_icon(name, theme, 20), (theme, name))
+
+    def test_bundled_fonts_exist(self):
+        folder = os.path.join(os.path.dirname(APP), "assets", "fonts")
+        self.assertTrue(os.path.isfile(
+            os.path.join(folder, "IBMPlexSans-Regular.ttf")))
+        self.assertTrue(os.path.isfile(
+            os.path.join(folder, "IBMPlexMono-Regular.ttf")))
+
 
 if __name__ == "__main__":
     unittest.main()

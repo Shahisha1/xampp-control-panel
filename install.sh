@@ -13,6 +13,7 @@ APP_DIR="$DATA_HOME/xampp-control-panel"
 BIN_DIR="$HOME/.local/bin"
 DESKTOP_DIR="$DATA_HOME/applications"
 ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
+FONT_DIR="$DATA_HOME/fonts/xampp-control-panel"
 SETTINGS_DIR="$CONFIG_HOME/xampp-control-panel"
 SETTINGS="$SETTINGS_DIR/settings.ini"
 
@@ -76,10 +77,15 @@ say "Found XAMPP at $XROOT"
 
 say "Installing application files to $APP_DIR"
 install -d -m 0755 "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR" \
-    "$SETTINGS_DIR"
+    "$SETTINGS_DIR" "$FONT_DIR"
 install -m 0755 "$HERE/xampp_control_panel.py" \
     "$APP_DIR/xampp_control_panel.py"
 install -m 0644 "$HERE/assets/xampp.svg" "$APP_DIR/xampp.svg"
+rm -rf "$APP_DIR/assets"
+install -d "$APP_DIR/assets"
+cp -a "$HERE/assets/icons" "$APP_DIR/assets/icons"
+install -m 0644 "$HERE/assets/fonts/"*.ttf "$FONT_DIR/"
+fc-cache -f "$FONT_DIR" >/dev/null 2>&1 || true
 install -m 0644 "$HERE/assets/xampp.svg" \
     "$ICON_DIR/xampp-control-panel.svg"
 

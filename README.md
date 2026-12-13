@@ -16,14 +16,16 @@ the Windows build) and works with any XAMPP for Linux installation.
 - **Live status** read from the process table, so MariaDB is detected correctly
   even when XAMPP's own `status` command cannot see it.
 - **Uptime, PIDs and ports** for every module, refreshed every two seconds.
-- **Console** with timestamped, colour-coded command output.
-- **Quick chips** that open localhost, phpMyAdmin or FTP in one click.
-- **Config** and **Logs** links for each module.
-- **Quick actions**: Config menu, Netstat, Shell, MySQL console, Explorer
-  (localhost), Files, phpMyAdmin, Update and Help.
+- **Console** with timestamped, colour-coded command output, Copy, Clear and
+  a compact collapsed view.
+- **Admin**, **Config** and **Logs** for each module.
+- **Tools panel**: Netstat, Shell, MySQL console, phpMyAdmin, Explorer
+  (localhost), Files and a Config menu.
 - **Built-in updater** with version check, validation, rollback and restart.
-- **Flat Windows 11 light theme** with the real XAMPP logo, a personal
-  greeting and subtle motion (pulsing status, animated switches, row flashes).
+- **Flat Windows 11 design** with the real XAMPP logo, a personal greeting,
+  hand-drawn line icons, the IBM Plex typeface and subtle motion (pulsing
+  status, animated switches, row flashes).
+- **Light and dark themes**, remembered between launches.
 - Remembers window size, debounces double-clicks, and locks a row while it is
   starting or stopping.
 - Keyboard shortcuts: `F5` refresh, `Ctrl+L` clear console, `Ctrl+Q` quit.
@@ -61,7 +63,7 @@ cd xampp-control-panel
 
 The installer:
 
-1. copies the app into `~/.local/share/xampp-control-panel`,
+1. copies the app, line icons and bundled IBM Plex fonts into `~/.local`,
 2. creates `~/.local/bin/xampp-control-panel` and a desktop entry,
 3. asks for your password once to allow passwordless start/stop of **only**
    the XAMPP service commands, and to grant your user access to `htdocs`,
@@ -76,7 +78,7 @@ xampp-control-panel
 ### From a downloaded archive
 
 ```sh
-tar -xzf xampp-control-panel-1.3.1.tar.gz
+tar -xzf xampp-control-panel-1.3.2.tar.gz
 cd xampp-control-panel
 chmod +x install.sh packaging/*.sh   # not needed after a git clone
 ./install.sh
@@ -281,6 +283,10 @@ installer scripts live in `packaging/`.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The bundled IBM Plex Sans and IBM Plex Mono fonts are Copyright © IBM Corp.
+and licensed under the SIL Open Font License 1.1; see
+[`assets/fonts/OFL.txt`](assets/fonts/OFL.txt).
 
 XAMPP is a trademark of Apache Friends. This project is an independent
 front-end and is not affiliated with or endorsed by Apache Friends. The

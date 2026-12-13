@@ -41,6 +41,7 @@ rm -f "$HOME/.local/bin/xampp-mysql"
 rm -f "$DATA_HOME/applications/xampp-control-panel.desktop"
 rm -f "$DATA_HOME/applications/xampp-localhost.desktop"
 rm -f "$DATA_HOME/icons/hicolor/scalable/apps/xampp-control-panel.svg"
+rm -rf "$DATA_HOME/fonts/xampp-control-panel"
 for size in 16 24 32 48 64 128 256; do
     rm -f "$DATA_HOME/icons/hicolor/${size}x${size}/apps/xampp-control-panel.png"
 done

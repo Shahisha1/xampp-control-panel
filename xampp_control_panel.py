@@ -21,7 +21,9 @@ import socket
 import subprocess
 import sys
 import threading
+from string import Template
 import time
+import warnings
 from dataclasses import dataclass
 
 import gi
@@ -31,7 +33,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 
-__version__ = "1.3.1"
+__version__ = "1.3.2"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -59,8 +61,8 @@ SETTINGS_DIR = os.path.join(CONFIG_HOME, "xampp-control-panel")
 SETTINGS_PATH = os.path.join(SETTINGS_DIR, "settings.ini")
 DEVNULL = subprocess.DEVNULL
 
-DEFAULT_WIDTH = 1040
-DEFAULT_HEIGHT = 730
+DEFAULT_WIDTH = 1000
+DEFAULT_HEIGHT = 840
 
 
 # ---------------------------------------------------------------------------
@@ -504,6 +506,20 @@ def load_icon(size):
     return Gtk.Image.new_from_pixbuf(pixbuf)
 
 
+def asset_icon(name, theme="light", size=20):
+    """Load one of the small line icons shipped with the panel."""
+    for candidate_theme in (theme, "light", "dark"):
+        path = os.path.join(
+            APP_DIR, "assets", "icons", candidate_theme, name + ".svg")
+        if os.path.isfile(path):
+            try:
+                return GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    path, size, size, True)
+            except GLib.Error:
+                continue
+    return None
+
+
 # ---------------------------------------------------------------------------
 # module model
 # ---------------------------------------------------------------------------
@@ -583,30 +599,59 @@ def module_log_paths(module):
 # theme
 # ---------------------------------------------------------------------------
 
-CSS = """
+PALETTES = {
+    "light": {
+        "bg": "#f1f5fa", "panel": "#fcfeff", "panel2": "#ecf1f7",
+        "ink": "#172232", "ink2": "#4e5969",
+        "line": "rgba(23, 34, 50, 0.13)", "line_strong": "rgba(23, 34, 50, 0.26)",
+        "accent": "#085dc7", "accent_hover": "#0a52ac",
+        "accent_soft": "#e6eefb", "on_accent": "#ffffff",
+        "ok": "#006b39", "bad": "#b32322",
+        "switch_off": "#e8edf3", "slider_off": "#4e5969",
+        "con_bg": "#121d2d", "con_ink": "#e0e5ed",
+        "con_dim": "#99a6b8", "con_ok": "#6ad895", "con_bad": "#ff958a",
+        "flash_ok": "#e2f2e9", "flash_err": "#fbe7e5",
+        "row_hover": "#f5f8fc",
+    },
+    "dark": {
+        "bg": "#0e141d", "panel": "#19212c", "panel2": "#232d3c",
+        "ink": "#e7ebf2", "ink2": "#abb5c5",
+        "line": "rgba(231, 235, 242, 0.11)", "line_strong": "rgba(231, 235, 242, 0.22)",
+        "accent": "#76acfc", "accent_hover": "#8fbcfd",
+        "accent_soft": "#1d2a3c", "on_accent": "#0e141d",
+        "ok": "#6cd092", "bad": "#ff958a",
+        "switch_off": "#232d3c", "slider_off": "#abb5c5",
+        "con_bg": "#060b14", "con_ink": "#e0e5ed",
+        "con_dim": "#8b97a8", "con_ok": "#6cd092", "con_bad": "#ff958a",
+        "flash_ok": "#1b3327", "flash_err": "#3a2222",
+        "row_hover": "#1f2834",
+    },
+}
+
+CSS_TEMPLATE = Template("""
 * {
-    font-family: "Noto Sans", "Segoe UI", "Liberation Sans", sans-serif;
-    font-size: 10pt;
+    font-family: "IBM Plex Sans", "Noto Sans", "Segoe UI", sans-serif;
+    font-size: 10.5pt;
     -gtk-icon-shadow: none;
 }
 
 window, window.background, .background {
-    background-color: #f3f3f3;
-    color: #1b1b1b;
+    background-color: $bg;
+    color: $ink;
 }
 
 headerbar {
-    background-color: #f3f3f3;
+    background-color: $bg;
     background-image: none;
-    border-bottom: 1px solid #e1e1e1;
+    border-bottom: 1px solid $line;
     box-shadow: none;
-    min-height: 46px;
+    min-height: 44px;
     padding: 0 6px;
 }
 headerbar label.titletext {
     font-size: 10.5pt;
     font-weight: 600;
-    color: #1b1b1b;
+    color: $ink;
 }
 headerbar button.winbtn {
     background: transparent;
@@ -618,11 +663,11 @@ headerbar button.winbtn {
     padding: 0;
     margin: 0 1px;
     border-radius: 4px;
-    color: #1b1b1b;
+    color: $ink;
     font-size: 10pt;
 }
-headerbar button.winbtn:hover { background-color: #e8e8e8; }
-headerbar button.winbtn:active { background-color: #dcdcdc; }
+headerbar button.winbtn:hover { background-color: $panel2; }
+headerbar button.winbtn:active { background-color: $line; }
 headerbar button.winbtn.closebtn:hover { background-color: #c42b1c; }
 headerbar button.winbtn.closebtn:hover label { color: #ffffff; }
 
@@ -630,137 +675,244 @@ viewport, scrolledwindow, scrolledwindow viewport {
     background-color: transparent;
 }
 
-frame.card {
-    background-color: #ffffff;
-    border: 1px solid #e4e4e4;
-    border-radius: 8px;
+frame.panel, box.panel {
+    background-color: $panel;
+    border: 1px solid $line;
+    border-radius: 16px;
+    box-shadow: 0 2px 6px rgba(23, 34, 50, 0.06);
 }
-frame.card > border { border: none; }
+frame.panel > border { border: none; }
+box.panel.tools {
+    padding: 6px;
+    border-radius: 14px;
+}
 
-label.app-title {
-    font-size: 14.5pt;
-    font-weight: 700;
-    color: #1b1b1b;
-}
-label.app-sub {
+/* -- typography --------------------------------------------------------- */
+
+label.greeting {
     font-size: 9.5pt;
-    color: #6a6a6a;
+    color: $ink2;
 }
-label.pill {
-    background-color: #eef4fb;
-    color: #005fb8;
-    border-radius: 11px;
-    padding: 4px 13px;
-    font-size: 9pt;
+label.page-title {
+    font-size: 17pt;
     font-weight: 600;
+    color: $ink;
 }
-label.h1 {
-    font-size: 12pt;
-    font-weight: 700;
-    color: #1b1b1b;
+label.summary {
+    font-size: 10pt;
+    color: $ink2;
 }
-label.colhead {
-    font-size: 8pt;
-    font-weight: 700;
-    color: #7a7a7a;
+label.summary-strong {
+    font-size: 10pt;
+    font-weight: 600;
+    color: $ink;
 }
-label.modname {
-    font-size: 10.5pt;
-    font-weight: 700;
-    color: #1b1b1b;
+label.summary-up {
+    font-size: 10pt;
+    color: $ink2;
+    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    margin-left: 8px;
 }
-label.modname.running { color: #0f7b0f; }
-label.modsub {
+label.h2 {
+    font-size: 11.25pt;
+    font-weight: 600;
+    color: $ink;
+}
+label.k {
     font-size: 9pt;
-    color: #7a7a7a;
+    color: $ink2;
 }
-label.modsub.running { color: #0f7b0f; }
-label.dot {
+label.v {
+    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    font-size: 9.5pt;
+    font-weight: 500;
+    color: $ink;
+}
+label.v.muted { color: $ink2; }
+label.version {
+    font-size: 9.75pt;
+    color: $ink2;
+}
+box.foot {
+    border-top: 1px solid $line;
+    padding-top: 10px;
+}
+label.svc-name {
     font-size: 13pt;
-    color: #b6b6b6;
+    font-weight: 600;
+    color: $ink;
 }
-label.dot.running { color: #0f7b0f; }
-label.colval {
+label.svc-state {
+    font-size: 9.5pt;
+    font-weight: 500;
+    color: $ink2;
+}
+label.svc-state.running { color: $ok; }
+label.svc-state.busy { color: $accent; }
+label.svc-state.error { color: $bad; }
+label.state-glyph {
     font-size: 9pt;
-    color: #4a4a4a;
+    color: $ink2;
 }
-label.colval.mono {
-    font-family: "DejaVu Sans Mono", monospace;
-    font-size: 8.5pt;
+label.state-glyph.running { color: $ok; }
+label.state-glyph.busy { color: $accent; }
+label.state-glyph.error { color: $bad; }
+label.summary-glyph {
+    font-size: 9pt;
+    color: $ink2;
 }
+label.summary-glyph.running { color: $ok; }
+label.summary-glyph.partial { color: $ink2; }
 
-button {
+/* -- buttons ------------------------------------------------------------ */
+
+button.btn {
     background-image: none;
-    background-color: #fbfbfb;
-    border: 1px solid #d6d6d6;
-    border-radius: 4px;
-    min-height: 30px;
-    padding: 2px 14px;
-    color: #1b1b1b;
+    background-color: $panel;
+    border: 1px solid $line_strong;
+    border-radius: 9px;
+    min-height: 36px;
+    padding: 0 15px;
+    color: $ink;
+    font-weight: 500;
     box-shadow: none;
     text-shadow: none;
-    font-weight: 500;
+    transition: background-color 140ms ease, border-color 140ms ease;
 }
-button:hover { background-color: #f2f2f2; border-color: #c9c9c9; }
-button:active { background-color: #e6e6e6; }
-button:disabled {
-    background-color: #f7f7f7;
-    border-color: #ededed;
-    color: #a6a6a6;
-}
-button.suggested-action {
-    background-color: #0067c0;
-    border-color: #0067c0;
-    color: #ffffff;
+button.btn:hover { background-color: $panel2; }
+button.btn:active { background-color: $panel2; }
+button.btn.primary {
+    background-color: $accent;
+    border-color: $accent;
+    color: $on_accent;
     font-weight: 600;
 }
-button.suggested-action:hover {
-    background-color: #1975c5;
-    border-color: #1975c5;
+button.btn.primary:hover { background-color: $accent_hover; border-color: $accent_hover; }
+button.btn:disabled {
+    background-color: $panel2;
+    border-color: $line;
+    color: $ink2;
 }
-button.suggested-action:active {
-    background-color: #005ba4;
-    border-color: #005ba4;
+button.btn.sm {
+    min-height: 30px;
+    padding: 0 12px;
+    font-size: 9.75pt;
 }
-button.suggested-action:disabled,
-button.compact.suggested-action:disabled {
-    background-color: #f7f7f7;
-    border-color: #ededed;
-    color: #a6a6a6;
+button.btn.icon {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    font-size: 12pt;
 }
-button.compact {
+button.btn.lg {
+    min-height: 38px;
+    padding: 0 22px;
+    font-size: 11.25pt;
+}
+button.btn.ghost {
+    background-color: transparent;
+    border-color: transparent;
+    color: $accent;
+    padding: 0 8px;
+    min-height: 30px;
+    font-size: 9.75pt;
+}
+button.btn.ghost:hover { background-color: $accent_soft; }
+
+button.tool {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-radius: 8px;
+    min-height: 46px;
+    padding: 0 13px;
+    color: $ink;
+    box-shadow: none;
+    transition: background-color 140ms ease;
+}
+button.tool:hover { background-color: $panel2; }
+button.tool:active { background-color: $line; }
+image.toolicon { color: $accent; -gtk-icon-style: symbolic; }
+label.tool { font-size: 10.5pt; }
+
+button.footlink {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    color: $accent;
     min-height: 28px;
-    padding: 1px 10px;
-    font-size: 9pt;
+    padding: 0 8px;
+    font-size: 9.75pt;
+    transition: background-color 140ms ease;
 }
-button.flatlink {
+button.footlink:hover { background-color: $accent_soft; }
+
+/* -- services ----------------------------------------------------------- */
+
+eventbox.svcrow {
     background-color: transparent;
-    border-color: transparent;
-    color: #005fb8;
-    padding: 5px 9px;
-    min-height: 30px;
+    border-radius: 0;
+    transition: background-color 700ms ease;
 }
-button.flatlink:hover {
-    background-color: #eaf2fb;
-    border-color: transparent;
+eventbox.svcrow:hover { background-color: $row_hover; }
+eventbox.svcrow.flash-ok { background-color: $flash_ok; }
+eventbox.svcrow.flash-err { background-color: $flash_err; }
+
+switch {
+    background-color: $switch_off;
+    border: 1px solid $line_strong;
+    border-radius: 13px;
+    min-width: 46px;
+    min-height: 26px;
+    transition: background-color 180ms ease, border-color 180ms ease;
 }
-button.menu-item {
-    background-color: transparent;
-    border-color: transparent;
-    color: #1b1b1b;
-    padding: 7px 12px;
-    min-height: 30px;
-    font-weight: 400;
+switch:checked {
+    background-color: $accent;
+    border-color: $accent;
 }
-button.menu-item:hover {
-    background-color: #eaf2fb;
-    border-color: transparent;
+switch slider {
+    background-color: $slider_off;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    min-width: 18px;
+    min-height: 18px;
+    margin: 2px;
+}
+switch:checked slider {
+    background-color: $on_accent;
 }
 
-separator {
-    background-color: #ededed;
+/* -- console ------------------------------------------------------------ */
+
+textview.console, textview.console text {
+    background-color: transparent;
+    color: $con_ink;
+    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    font-size: 9.75pt;
+}
+scrolledwindow.console-scroll {
+    background-color: $con_bg;
+    border: 1px solid $line;
+    border-radius: 14px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+frame.peekbar, eventbox.peekbar {
+    background-color: $con_bg;
+    border: 1px solid $line;
+    border-radius: 10px;
+}
+label.peek {
+    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    font-size: 9.75pt;
+    color: $con_ink;
+}
+label.peek-dim { color: $con_dim; }
+
+/* -- misc --------------------------------------------------------------- */
+
+separator.hairline {
+    background-color: $line;
     min-height: 1px;
-    min-width: 1px;
 }
 
 popover.background, popover {
@@ -769,142 +921,32 @@ popover.background, popover {
     box-shadow: none;
 }
 popover > contents {
-    background-color: #ffffff;
-    border: 1px solid #e2e2e2;
-    border-radius: 8px;
+    background-color: $panel;
+    border: 1px solid $line_strong;
+    border-radius: 10px;
     padding: 4px;
 }
-
-textview.console, textview.console text {
-    background-color: transparent;
-    color: #2a2a2a;
-    font-family: "DejaVu Sans Mono", monospace;
-    font-size: 9pt;
-}
-scrolledwindow.console-scroll {
-    border: none;
-    background-color: transparent;
-}
-
-/* -- flat layout -------------------------------------------------------- */
-
-label.greet {
-    font-size: 10pt;
-    color: #6a6a6a;
-}
-label.stat {
-    font-size: 10.5pt;
-    color: #4a4a4a;
-}
-label.stat.running { color: #0f7b0f; }
-label.up {
-    font-size: 9pt;
-    color: #7a7a7a;
-    font-family: "DejaVu Sans Mono", monospace;
-}
-
-button.big {
-    min-height: 36px;
-    padding: 2px 20px;
-    border-radius: 6px;
-    font-size: 10.5pt;
-    transition: background-color 160ms ease, border-color 160ms ease;
-}
-button.textlink {
+button.menu-item {
     background-color: transparent;
     border-color: transparent;
-    color: #005fb8;
-    min-height: 26px;
-    padding: 0 6px;
-    font-size: 9pt;
-    transition: background-color 160ms ease;
+    color: $ink;
+    padding: 7px 12px;
+    min-height: 30px;
+    font-weight: 400;
 }
-button.textlink:hover {
-    background-color: #e8f1fb;
+button.menu-item:hover {
+    background-color: $accent_soft;
     border-color: transparent;
 }
-button.chip {
-    background-color: #f2f7fc;
-    border: 1px solid #d8e8f8;
-    border-radius: 10px;
-    color: #005fb8;
-    font-size: 9pt;
-    font-weight: 600;
-    min-height: 22px;
-    padding: 0 10px;
-    transition: background-color 160ms ease, border-color 160ms ease;
-}
-button.chip:hover {
-    background-color: #e3eefb;
-    border-color: #bcd8f2;
-}
-button.chip:disabled {
-    background-color: #f4f4f4;
-    border-color: #e6e6e6;
-    color: #a6a6a6;
-}
+""")
 
-eventbox.rowbox {
-    background-color: transparent;
-    border-radius: 6px;
-    padding: 2px 8px;
-    transition: background-color 900ms ease;
-}
-eventbox.rowbox:hover {
-    background-color: #eef3f9;
-}
-eventbox.rowbox.flash-ok { background-color: #e3f3e3; }
-eventbox.rowbox.flash-err { background-color: #fbe6e4; }
+CSS = CSS_TEMPLATE.safe_substitute(PALETTES["light"])
 
-label.dot {
-    font-size: 12pt;
-    color: #b6b6b6;
-    transition: color 240ms ease;
-}
-label.dot.running {
-    color: #0f7b0f;
-    animation: dotpulse 2.6s ease-in-out infinite;
-}
-label.dot.partial {
-    color: #c98a00;
-    animation: dotpulse 2.6s ease-in-out infinite;
-}
-@keyframes dotpulse {
-    0% { opacity: 1.0; }
-    50% { opacity: 0.45; }
-    100% { opacity: 1.0; }
-}
 
-switch {
-    background-color: #e4e4e4;
-    border: 1px solid #d6d6d6;
-    border-radius: 12px;
-    min-width: 42px;
-    min-height: 23px;
-    transition: background-color 200ms ease, border-color 200ms ease;
-}
-switch:checked {
-    background-color: #0067c0;
-    border-color: #0067c0;
-}
-switch slider {
-    background-color: #ffffff;
-    border: 1px solid #d0d0d0;
-    border-radius: 10px;
-    min-width: 17px;
-    min-height: 17px;
-    margin: 2px;
-    transition: margin 200ms ease;
-}
-switch:checked slider {
-    border-color: #0067c0;
-}
+def build_css(theme="light"):
+    palette = PALETTES.get(theme, PALETTES["light"])
+    return CSS_TEMPLATE.safe_substitute(palette)
 
-separator.hairline {
-    background-color: #e6e6e6;
-    min-height: 1px;
-}
-"""
 
 
 # ---------------------------------------------------------------------------
@@ -912,140 +954,185 @@ separator.hairline {
 # ---------------------------------------------------------------------------
 
 class ModuleRow:
-    """One flat service line: state, quick access, uptime and a switch."""
+    """One service row: name and state, live values, actions and a switch."""
 
-    def __init__(self, module):
+    def __init__(self, module, theme="light"):
         self.module = module
+        self.theme = theme
+        self.running = False
         self.busy = False
 
-        self.dot = Gtk.Label(label="\u25cf")
-        self.dot.get_style_context().add_class("dot")
-        self.dot.set_valign(Gtk.Align.CENTER)
-
+        self.glyph = Gtk.Image()
+        pixbuf = asset_icon("minus", theme, 16)
+        if pixbuf is not None:
+            self.glyph.set_from_pixbuf(pixbuf)
+        self.glyph.get_style_context().add_class("state-glyph")
         self.spinner = Gtk.Spinner()
         self.spinner.set_valign(Gtk.Align.CENTER)
 
         self.badge = Gtk.Stack()
         self.badge.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
-        self.badge.set_transition_duration(180)
-        self.badge.add_named(self.dot, "dot")
+        self.badge.set_transition_duration(160)
+        self.badge.add_named(self.glyph, "glyph")
         self.badge.add_named(self.spinner, "busy")
         self.badge.set_valign(Gtk.Align.CENTER)
-        self.badge.set_size_request(18, -1)
+        self.badge.set_size_request(16, -1)
 
         self.name = Gtk.Label(label=module.name, xalign=0)
-        self.name.get_style_context().add_class("modname")
-        self.status = Gtk.Label(label="Stopped", xalign=0)
-        self.status.get_style_context().add_class("modsub")
+        self.name.get_style_context().add_class("svc-name")
 
-        self.chip = Gtk.Button(label=self._chip_label())
-        self.chip.get_style_context().add_class("chip")
-        self.chip.set_relief(Gtk.ReliefStyle.NONE)
-        self.chip.set_focus_on_click(False)
-        self.chip.set_can_focus(False)
-        self.chip.set_valign(Gtk.Align.CENTER)
+        self.state = Gtk.Label(label="Stopped", xalign=0)
+        self.state.get_style_context().add_class("svc-state")
 
-        ports = ", ".join(str(port) for port in module.ports)
-        self.ports = Gtk.Label(label=ports, xalign=1)
-        self.ports.get_style_context().add_class("colval")
-        self.ports.get_style_context().add_class("mono")
-        self.ports.set_width_chars(7)
-        self.ports.set_valign(Gtk.Align.CENTER)
+        statebox = Gtk.Box(spacing=6)
+        statebox.set_valign(Gtk.Align.CENTER)
+        statebox.pack_start(self.badge, False, False, 0)
+        statebox.pack_start(self.state, False, False, 0)
 
-        self.uptime = Gtk.Label(label="", xalign=1)
-        self.uptime.get_style_context().add_class("up")
-        self.uptime.set_width_chars(11)
-        self.uptime.set_xalign(1)
-        self.uptime.set_valign(Gtk.Align.CENTER)
+        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        names.set_valign(Gtk.Align.CENTER)
+        names.pack_start(self.name, False, False, 0)
+        names.pack_start(statebox, False, False, 0)
 
-        self.pid = Gtk.Label(label="", xalign=1)
-        self.pid.get_style_context().add_class("colval")
-        self.pid.get_style_context().add_class("mono")
-        self.pid.set_width_chars(9)
-        self.pid.set_valign(Gtk.Align.CENTER)
+        self.ports, self.ports_kv = self._kv("Ports")
+        self.uptime, self.uptime_kv = self._kv("Uptime")
+        self.pid, self.pid_kv = self._kv("PID")
+
+        meta = Gtk.Box(spacing=18)
+        meta.set_valign(Gtk.Align.CENTER)
+        meta.pack_start(self.ports_kv, False, False, 0)
+        meta.pack_start(self.uptime_kv, False, False, 0)
+        meta.pack_start(self.pid_kv, False, False, 0)
+
+        self.admin_btn = Gtk.Button()
+        admin_box = Gtk.Box(spacing=6)
+        admin_text = Gtk.Label(label="Admin")
+        admin_box.pack_start(admin_text, False, False, 0)
+        self.admin_image = Gtk.Image()
+        pixbuf = asset_icon("external", theme, 14)
+        if pixbuf is not None:
+            self.admin_image.set_from_pixbuf(pixbuf)
+        admin_box.pack_start(self.admin_image, False, False, 0)
+        self.admin_btn.add(admin_box)
+        self.admin_btn.get_style_context().add_class("btn")
+        self.admin_btn.get_style_context().add_class("sm")
+        self.admin_btn.get_style_context().add_class("trail")
+        self.admin_btn.set_relief(Gtk.ReliefStyle.NONE)
+        self.admin_btn.set_focus_on_click(False)
+        self.admin_btn.set_valign(Gtk.Align.CENTER)
+        self.admin_btn.set_tooltip_text(
+            f"Open {module.name} admin page" if module.admin
+            else f"{module.name} has no admin page")
+        self.admin_btn.set_sensitive(False)
 
         self.config_btn = self._link("Config")
         self.logs_btn = self._link("Logs")
-        self.links = Gtk.Box(spacing=2)
-        self.links.set_valign(Gtk.Align.CENTER)
-        self.links.pack_start(self.config_btn, False, False, 0)
-        self.links.pack_start(self.logs_btn, False, False, 0)
+        self.config_btn.set_tooltip_text(
+            f"Edit {module.name} configuration")
+        self.logs_btn.set_tooltip_text(f"Open {module.name} logs")
+
+        actions = Gtk.Box(spacing=2)
+        actions.set_valign(Gtk.Align.CENTER)
+        actions.pack_start(self.admin_btn, False, False, 0)
+        actions.pack_start(self.config_btn, False, False, 0)
+        actions.pack_start(self.logs_btn, False, False, 0)
 
         self.switch = Gtk.Switch()
         self.switch.set_valign(Gtk.Align.CENTER)
-        self.switch.set_can_focus(False)
         self.switch.set_tooltip_text(f"Start or stop {module.name}")
 
-        self.chip.set_tooltip_text({
-            "apache": "Open http://localhost/",
-            "mysql": "Open phpMyAdmin",
-            "proftpd": "Open ftp://localhost/",
-        }.get(module.key, "Open"))
-        self.config_btn.set_tooltip_text(f"Edit {module.name} configuration")
-        self.logs_btn.set_tooltip_text(f"Open {module.name} logs")
-
-        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        names.set_valign(Gtk.Align.CENTER)
-        names.pack_start(self.name, False, False, 0)
-        names.pack_start(self.status, False, False, 0)
-
-        inner = Gtk.Box(spacing=12)
-        inner.set_margin_top(10)
-        inner.set_margin_bottom(10)
-        inner.set_margin_start(4)
-        inner.set_margin_end(2)
-        chipbox = Gtk.Box()
-        chipbox.set_size_request(104, -1)
-        chipbox.set_valign(Gtk.Align.CENTER)
-        chipbox.pack_start(self.chip, False, False, 0)
-        inner.pack_start(self.badge, False, False, 0)
+        inner = Gtk.Box(spacing=14)
+        inner.set_margin_top(14)
+        inner.set_margin_bottom(14)
+        inner.set_margin_start(26)
+        inner.set_margin_end(22)
         inner.pack_start(names, True, True, 0)
-        inner.pack_start(chipbox, False, False, 0)
-        inner.pack_start(self.ports, False, False, 0)
-        inner.pack_start(self.uptime, False, False, 0)
-        inner.pack_start(self.pid, False, False, 0)
-        inner.pack_start(self.links, False, False, 0)
+        inner.pack_start(meta, False, False, 0)
+        inner.pack_start(actions, False, False, 0)
         inner.pack_start(self.switch, False, False, 0)
 
         self.box = Gtk.EventBox()
-        self.box.get_style_context().add_class("rowbox")
+        self.box.get_style_context().add_class("svcrow")
         self.box.set_visible_window(True)
         self.box.add(inner)
 
         self._flash_source = None
 
-    def _chip_label(self):
-        return {
-            "apache": "localhost",
-            "mysql": "phpMyAdmin",
-            "proftpd": "FTP",
-        }.get(self.module.key, "Open")
+    @staticmethod
+    def _kv(title):
+        key = Gtk.Label(label=title, xalign=1)
+        key.get_style_context().add_class("k")
+        value = Gtk.Label(label="\u2014", xalign=1)
+        value.get_style_context().add_class("v")
+        value.set_width_chars(6)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        box.pack_start(key, False, False, 0)
+        box.pack_start(value, False, False, 0)
+        return value, box
 
     @staticmethod
     def _link(label):
         button = Gtk.Button(label=label)
-        button.get_style_context().add_class("textlink")
+        button.get_style_context().add_class("btn")
+        button.get_style_context().add_class("sm")
+        button.get_style_context().add_class("ghost")
         button.set_relief(Gtk.ReliefStyle.NONE)
         button.set_focus_on_click(False)
-        button.set_can_focus(False)
+        button.set_valign(Gtk.Align.CENTER)
         return button
 
-    # -- animated state ----------------------------------------------------
+    # -- state -------------------------------------------------------------
+
+    def set_state(self, running, ports, uptime, pid):
+        self.running = running
+        context = self.state.get_style_context()
+        if running:
+            context.add_class("running")
+        else:
+            context.remove_class("running")
+        if not self.busy:
+            self.state.set_text("Running" if running else "Stopped")
+            self._set_glyph()
+            self.badge.set_visible_child_name("glyph")
+
+        self.ports.set_text(ports if running else "\u2014")
+        self.uptime.set_text(uptime if running else "\u2014")
+        self.pid.set_text(pid if running else "\u2014")
+
+    def set_admin(self, enabled):
+        self.admin_btn.set_sensitive(bool(self.module.admin) and enabled)
+
+    def _set_glyph(self):
+        pixbuf = asset_icon(
+            "check" if self.running else "minus", self.theme, 16)
+        if pixbuf is not None:
+            self.glyph.set_from_pixbuf(pixbuf)
+
+    def set_theme(self, theme):
+        self.theme = theme
+        self._set_glyph()
+        pixbuf = asset_icon("external", theme, 14)
+        if pixbuf is not None:
+            self.admin_image.set_from_pixbuf(pixbuf)
 
     def set_busy(self, text):
         self.busy = True
-        self.status.set_text(text)
+        self.state.set_text(text)
+        context = self.state.get_style_context()
+        context.remove_class("running")
+        context.add_class("busy")
         self.spinner.start()
         self.badge.set_visible_child_name("busy")
         self.switch.set_sensitive(False)
-        self.chip.set_sensitive(False)
+        self.admin_btn.set_sensitive(False)
 
     def clear_busy(self):
         if not self.busy:
             return
         self.busy = False
         self.spinner.stop()
-        self.badge.set_visible_child_name("dot")
+        self.badge.set_visible_child_name("glyph")
+        self.state.get_style_context().remove_class("busy")
 
     def flash(self, ok):
         context = self.box.get_style_context()
@@ -1087,6 +1174,14 @@ class Panel(Gtk.ApplicationWindow):
         self.previous = {}
         self.first_refresh = True
         self._last_open = {}
+        self.theme = setting("general", "theme", "light")
+        if self.theme not in PALETTES:
+            self.theme = "light"
+        self._css_provider = None
+        self.console_collapsed = False
+        self.tool_icons = []
+        self.state_running = False
+        self._page_margin = 44
 
         if os.path.exists(ICON_PATH):
             try:
@@ -1104,6 +1199,7 @@ class Panel(Gtk.ApplicationWindow):
 
         self.connect("key-press-event", self._on_key)
         self.connect("window-state-event", self._on_window_state)
+        self.connect("size-allocate", self._on_size_allocate)
         self.connect("destroy", self._on_destroy)
 
     # -- chrome ------------------------------------------------------------
@@ -1114,20 +1210,129 @@ class Panel(Gtk.ApplicationWindow):
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        content.set_margin_start(22)
-        content.set_margin_end(22)
-        content.set_margin_top(14)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=32)
+        content.get_style_context().add_class("page")
+        content.set_margin_start(self._page_margin)
+        content.set_margin_end(self._page_margin)
+        content.set_margin_top(20)
         content.set_margin_bottom(0)
-        content.pack_start(self._build_hero(), False, False, 0)
-        content.pack_start(self._hairline(), False, False, 0)
+        self.page = content
+        content.pack_start(self._build_header(), False, False, 0)
         content.pack_start(self._build_modules(), False, False, 0)
+        content.pack_start(self._build_tools(), False, False, 0)
         content.pack_start(self._build_console(), True, True, 0)
-        content.pack_start(self._hairline(), False, False, 0)
         content.pack_start(self._build_footer(), False, False, 0)
         scroller.add(content)
         outer.pack_start(scroller, True, True, 0)
         self.add(outer)
+
+    def _build_header(self):
+        box = Gtk.Box(spacing=16)
+        box.set_margin_top(4)
+        box.set_margin_bottom(2)
+
+        icon = load_icon(48)
+        if icon is not None:
+            icon.set_valign(Gtk.Align.CENTER)
+            box.pack_start(icon, False, False, 0)
+
+        titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        titles.set_valign(Gtk.Align.CENTER)
+
+        greet = Gtk.Label(label=greeting_text(), xalign=0)
+        greet.get_style_context().add_class("greeting")
+
+        version_text = (
+            f"XAMPP for Linux {self.version}" if self.version
+            else "XAMPP for Linux")
+        title = Gtk.Label(label=version_text, xalign=0)
+        title.get_style_context().add_class("page-title")
+
+        state = Gtk.Box(spacing=7)
+        state.set_valign(Gtk.Align.CENTER)
+
+        self.state_glyph = Gtk.Image()
+        pixbuf = asset_icon("minus", self.theme, 16)
+        if pixbuf is not None:
+            self.state_glyph.set_from_pixbuf(pixbuf)
+        self.state_glyph.get_style_context().add_class("summary-glyph")
+        self.state_spinner = Gtk.Spinner()
+        self.state_badge = Gtk.Stack()
+        self.state_badge.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.state_badge.set_transition_duration(160)
+        self.state_badge.add_named(self.state_glyph, "glyph")
+        self.state_badge.add_named(self.state_spinner, "busy")
+        self.state_badge.set_valign(Gtk.Align.CENTER)
+
+        self.state_label = Gtk.Label(label="Checking\u2026", xalign=0)
+        self.state_label.get_style_context().add_class("summary-strong")
+        self.uptime_label = Gtk.Label(label="", xalign=0)
+        self.uptime_label.get_style_context().add_class("summary-up")
+
+        state.pack_start(self.state_badge, False, False, 0)
+        state.pack_start(self.state_label, False, False, 0)
+        state.pack_start(self.uptime_label, False, False, 0)
+
+        titles.pack_start(greet, False, False, 0)
+        titles.pack_start(title, False, False, 0)
+        titles.pack_start(state, False, False, 0)
+        box.pack_start(titles, True, True, 0)
+
+        actions = Gtk.Box(spacing=8)
+        actions.set_valign(Gtk.Align.CENTER)
+
+        self.theme_btn = Gtk.Button()
+        self.theme_image = Gtk.Image()
+        pixbuf = asset_icon("moon", self.theme, 18)
+        if pixbuf is not None:
+            self.theme_image.set_from_pixbuf(pixbuf)
+        self.theme_btn.set_image(self.theme_image)
+        self.theme_btn.get_accessible().set_name("Toggle light or dark theme")
+        self.theme_btn.get_style_context().add_class("btn")
+        self.theme_btn.get_style_context().add_class("icon")
+        self.theme_btn.set_relief(Gtk.ReliefStyle.NONE)
+        self.theme_btn.set_focus_on_click(False)
+        self.theme_btn.connect("clicked", lambda *_: self._toggle_theme())
+
+        refresh = Gtk.Button()
+        refresh_image = Gtk.Image()
+        pixbuf = asset_icon("refresh", self.theme, 18)
+        if pixbuf is not None:
+            refresh_image.set_from_pixbuf(pixbuf)
+        self.refresh_image = refresh_image
+        self.tool_icons.append((refresh_image, "refresh", 18))
+        refresh.set_image(refresh_image)
+        refresh.get_style_context().add_class("btn")
+        refresh.get_style_context().add_class("icon")
+        refresh.set_relief(Gtk.ReliefStyle.NONE)
+        refresh.set_focus_on_click(False)
+        refresh.set_tooltip_text("Refresh service status (F5)")
+        refresh.get_accessible().set_name("Refresh service status")
+        refresh.connect("clicked", lambda *_: self._refresh())
+
+        self.stop_all_btn = Gtk.Button(label="Stop all")
+        self.stop_all_btn.get_style_context().add_class("btn")
+        self.stop_all_btn.get_style_context().add_class("lg")
+        self.stop_all_btn.set_tooltip_text("Stop Apache, MySQL and ProFTPD")
+        self.stop_all_btn.set_focus_on_click(False)
+        self.stop_all_btn.connect("clicked", lambda *_: self._stop_all())
+
+        self.start_all_btn = Gtk.Button(label="Start all")
+        self.start_all_btn.get_style_context().add_class("btn")
+        self.start_all_btn.get_style_context().add_class("lg")
+        self.start_all_btn.get_style_context().add_class("primary")
+        self.start_all_btn.set_tooltip_text(
+            "Start Apache, MySQL and ProFTPD")
+        self.start_all_btn.set_focus_on_click(False)
+        self.start_all_btn.connect("clicked", lambda *_: self._start_all())
+
+        actions.pack_start(self.theme_btn, False, False, 0)
+        actions.pack_start(refresh, False, False, 0)
+        actions.pack_start(self.stop_all_btn, False, False, 0)
+        actions.pack_start(self.start_all_btn, False, False, 0)
+        box.pack_end(actions, False, False, 0)
+        self._update_theme_button()
+        return box
 
     @staticmethod
     def _hairline():
@@ -1167,7 +1372,6 @@ class Panel(Gtk.ApplicationWindow):
     def _win_button(glyph, css_class, callback, tip):
         button = Gtk.Button(label=glyph)
         button.set_relief(Gtk.ReliefStyle.NONE)
-        button.set_can_focus(False)
         button.set_focus_on_click(False)
         button.set_tooltip_text(tip)
         button.get_style_context().add_class("winbtn")
@@ -1209,6 +1413,16 @@ class Panel(Gtk.ApplicationWindow):
             return True
         return False
 
+    def _on_size_allocate(self, _widget, allocation):
+        base = max(20, min(44, allocation.width // 20))
+        extra = max(0, allocation.width - 980)
+        margin = base + extra // 2
+        if margin == self._page_margin:
+            return
+        self._page_margin = margin
+        self.page.set_margin_start(margin)
+        self.page.set_margin_end(margin)
+
     def _on_destroy(self, _widget):
         width, height = self.get_size()
         if width <= 1 or height <= 1:
@@ -1218,6 +1432,9 @@ class Panel(Gtk.ApplicationWindow):
             parser.add_section("window")
         parser.set("window", "width", str(width))
         parser.set("window", "height", str(height))
+        if not parser.has_section("general"):
+            parser.add_section("general")
+        parser.set("general", "theme", self.theme)
         try:
             os.makedirs(SETTINGS_DIR, exist_ok=True)
             with open(SETTINGS_PATH, "w", encoding="utf-8") as handle:
@@ -1225,202 +1442,352 @@ class Panel(Gtk.ApplicationWindow):
         except OSError:
             pass
 
-    # -- sections ----------------------------------------------------------
-
-    def _build_hero(self):
-        box = Gtk.Box(spacing=18)
-        box.set_margin_top(6)
-        box.set_margin_bottom(2)
-
-        icon = load_icon(54)
-        if icon is not None:
-            icon.set_valign(Gtk.Align.CENTER)
-            box.pack_start(icon, False, False, 0)
-
-        titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
-        titles.set_valign(Gtk.Align.CENTER)
-
-        greet = Gtk.Label(label=greeting_text(), xalign=0)
-        greet.get_style_context().add_class("greet")
-
-        version_text = (
-            f"XAMPP for Linux {self.version}" if self.version
-            else "XAMPP for Linux")
-        title = Gtk.Label(label=version_text, xalign=0)
-        title.get_style_context().add_class("app-title")
-
-        state = Gtk.Box(spacing=7)
-        state.set_valign(Gtk.Align.CENTER)
-        self.state_dot = Gtk.Label(label="\u25cf")
-        self.state_dot.get_style_context().add_class("dot")
-        self.state_label = Gtk.Label(label="Checking\u2026", xalign=0)
-        self.state_label.get_style_context().add_class("stat")
-        state.pack_start(self.state_dot, False, False, 0)
-        state.pack_start(self.state_label, False, False, 0)
-
-        titles.pack_start(greet, False, False, 0)
-        titles.pack_start(title, False, False, 0)
-        titles.pack_start(state, False, False, 0)
-        box.pack_start(titles, True, True, 0)
-
-        actions = Gtk.Box(spacing=8)
-        actions.set_valign(Gtk.Align.CENTER)
-
-        refresh = Gtk.Button(label="\u27f3")
-        refresh.get_style_context().add_class("textlink")
-        refresh.set_tooltip_text("Refresh status (F5)")
-        refresh.set_focus_on_click(False)
-        refresh.set_can_focus(False)
-        refresh.connect("clicked", lambda *_: self._refresh())
-
-        self.stop_all_btn = Gtk.Button(label="Stop all")
-        self.stop_all_btn.get_style_context().add_class("big")
-        self.stop_all_btn.set_tooltip_text("Stop Apache, MySQL and ProFTPD")
-        self.stop_all_btn.set_focus_on_click(False)
-        self.stop_all_btn.connect("clicked", lambda *_: self._stop_all())
-
-        self.start_all_btn = Gtk.Button(label="Start all")
-        self.start_all_btn.get_style_context().add_class("big")
-        self.start_all_btn.get_style_context().add_class("suggested-action")
-        self.start_all_btn.set_tooltip_text("Start Apache, MySQL and ProFTPD")
-        self.start_all_btn.set_focus_on_click(False)
-        self.start_all_btn.connect("clicked", lambda *_: self._start_all())
-
-        actions.pack_start(refresh, False, False, 0)
-        actions.pack_start(self.stop_all_btn, False, False, 0)
-        actions.pack_start(self.start_all_btn, False, False, 0)
-        box.pack_end(actions, False, False, 0)
-        return box
-
     def _build_modules(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
 
         head = Gtk.Box(spacing=8)
         heading = Gtk.Label(label="Services", xalign=0)
-        heading.get_style_context().add_class("h1")
-        heading.set_valign(Gtk.Align.CENTER)
-        hint = Gtk.Label(label="flip a switch to start or stop",
-                         xalign=1)
-        hint.get_style_context().add_class("up")
+        heading.get_style_context().add_class("h2")
         head.pack_start(heading, False, False, 0)
-        head.pack_end(hint, False, False, 0)
         wrapper.pack_start(head, False, False, 0)
 
-        rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        panel.get_style_context().add_class("panel")
+
         for index, module in enumerate(MODULES):
-            row = ModuleRow(module)
+            row = ModuleRow(module, self.theme)
             self.rows[module.key] = row
 
             if index:
                 line = self._hairline()
-                line.set_margin_start(30)
-                rows.pack_start(line, False, False, 0)
+                panel.pack_start(line, False, False, 0)
 
-            rows.pack_start(row.box, False, False, 0)
+            panel.pack_start(row.box, False, False, 0)
 
-            row.chip.connect(
-                "clicked", lambda _b, m=module: self._open_chip(m))
+            row.admin_btn.connect(
+                "clicked", lambda _b, m=module: self._admin(m))
             row.config_btn.connect(
                 "clicked", lambda _b, m=module: self._open_config(m))
             row.logs_btn.connect(
                 "clicked", lambda _b, m=module: self._open_logs(m))
             row.switch.connect("state-set", self._on_switch, module)
 
-        wrapper.pack_start(rows, False, False, 0)
+        wrapper.pack_start(panel, False, False, 0)
         return wrapper
 
+    def _build_tools(self):
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+
+        head = Gtk.Box(spacing=8)
+        heading = Gtk.Label(label="Tools", xalign=0)
+        heading.get_style_context().add_class("h2")
+        head.pack_start(heading, False, False, 0)
+        head.pack_end(self._build_config_menu(), False, False, 0)
+        wrapper.pack_start(head, False, False, 0)
+
+        panel = Gtk.Box(spacing=2)
+        panel.set_homogeneous(True)
+        panel.get_style_context().add_class("panel")
+        panel.get_style_context().add_class("tools")
+
+        specs = (
+            ("Netstat", "netstat", self._show_netstat,
+             "Show listening TCP ports"),
+            ("Shell", "shell", self._open_shell,
+             "Open a terminal with XAMPP's php and mysql tools on PATH"),
+            ("MySQL", "mysql", self._open_mysql_console,
+             "Open the XAMPP MySQL console as root"),
+            ("phpMyAdmin", "phpmyadmin",
+             lambda: self._open_web("http://127.0.0.1/phpmyadmin/"),
+             "Open phpMyAdmin"),
+            ("Explorer", "explorer",
+             lambda: self._open_web("http://localhost/"),
+             "Open your htdocs site in the browser (http://localhost/)"),
+            ("Files", "files",
+             lambda: self._open_dir(
+                 os.path.join(XAMPP_ROOT, "htdocs")),
+             "Open htdocs in the file manager to edit files"),
+        )
+        for label, icon, callback, tip in specs:
+            panel.pack_start(
+                self._tool_button(label, icon, callback, tip),
+                True, True, 0)
+
+        wrapper.pack_start(panel, False, False, 0)
+        return wrapper
+
+    def _tool_button(self, label, icon, callback, tip):
+        button = Gtk.Button()
+        button.get_style_context().add_class("tool")
+        button.set_relief(Gtk.ReliefStyle.NONE)
+        button.set_focus_on_click(False)
+        button.set_tooltip_text(tip)
+
+        content = Gtk.Box(spacing=11)
+        content.set_valign(Gtk.Align.CENTER)
+        content.set_halign(Gtk.Align.START)
+        image = self._asset_image(icon, 20)
+        if image is not None:
+            content.pack_start(image, False, False, 0)
+        text = Gtk.Label(label=label)
+        text.get_style_context().add_class("tool")
+        content.pack_start(text, False, False, 0)
+        # Gtk.Alignment keeps tile content flush left like the design.  It is
+        # marked deprecated for GTK 4 portability, but still the correct tool
+        # for a GTK 3 button child here.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            align = Gtk.Alignment.new(0.0, 0.5, 1.0, 0.0)
+        align.add(content)
+        button.add(align)
+        button.connect("clicked", lambda *_: callback())
+        return button
+
     def _build_console(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         wrapper.set_vexpand(True)
 
-        head = Gtk.Box(spacing=4)
+        head = Gtk.Box(spacing=6)
         heading = Gtk.Label(label="Console", xalign=0)
-        heading.get_style_context().add_class("h1")
+        heading.get_style_context().add_class("h2")
         head.pack_start(heading, False, False, 0)
 
-        copy_btn = Gtk.Button(label="Copy")
-        copy_btn.get_style_context().add_class("textlink")
-        copy_btn.set_tooltip_text("Copy the console text")
-        copy_btn.connect("clicked", lambda *_: self._copy_log())
-        clear_btn = Gtk.Button(label="Clear")
-        clear_btn.get_style_context().add_class("textlink")
-        clear_btn.set_tooltip_text("Clear the console (Ctrl+L)")
-        clear_btn.connect("clicked", lambda *_: self._clear_log())
-        head.pack_end(clear_btn, False, False, 0)
-        head.pack_end(copy_btn, False, False, 0)
+        self.clear_btn = Gtk.Button(label="Clear")
+        self.clear_btn.get_style_context().add_class("btn")
+        self.clear_btn.get_style_context().add_class("sm")
+        self.clear_btn.get_style_context().add_class("ghost")
+        self.clear_btn.get_style_context().add_class("quiet")
+        self.clear_btn.set_relief(Gtk.ReliefStyle.NONE)
+        self.clear_btn.set_focus_on_click(False)
+        self.clear_btn.set_tooltip_text("Clear the console (Ctrl+L)")
+        self.clear_btn.connect("clicked", lambda *_: self._clear_log())
+        head.pack_start(self.clear_btn, False, False, 0)
+
+        self.collapse_btn = Gtk.Button()
+        self.collapse_image = Gtk.Image()
+        pixbuf = asset_icon("chevron-down", self.theme, 14)
+        if pixbuf is not None:
+            self.collapse_image.set_from_pixbuf(pixbuf)
+        self.collapse_btn.set_image(self.collapse_image)
+        self.collapse_btn.get_style_context().add_class("btn")
+        self.collapse_btn.get_style_context().add_class("sm")
+        self.collapse_btn.get_style_context().add_class("icon")
+        self.collapse_btn.set_relief(Gtk.ReliefStyle.NONE)
+        self.collapse_btn.set_focus_on_click(False)
+        self.collapse_btn.set_tooltip_text("Hide console output")
+        self.collapse_btn.connect("clicked", lambda *_: self._toggle_console())
+
+        self.copy_btn = Gtk.Button()
+        copy_box = Gtk.Box(spacing=7)
+        copy_box.set_valign(Gtk.Align.CENTER)
+        copy_image = self._asset_image("copy", 14)
+        if copy_image is not None:
+            copy_box.pack_start(copy_image, False, False, 0)
+        self.copy_label = Gtk.Label(label="Copy")
+        copy_box.pack_start(self.copy_label, False, False, 0)
+        self.copy_btn.add(copy_box)
+        self.copy_btn.get_style_context().add_class("btn")
+        self.copy_btn.get_style_context().add_class("sm")
+        self.copy_btn.set_relief(Gtk.ReliefStyle.NONE)
+        self.copy_btn.set_focus_on_click(False)
+        self.copy_btn.set_tooltip_text("Copy the console text")
+        self.copy_btn.connect("clicked", lambda *_: self._copy_log())
+
+        head.pack_end(self.collapse_btn, False, False, 0)
+        head.pack_end(self.copy_btn, False, False, 0)
         wrapper.pack_start(head, False, False, 0)
 
         self.logview = Gtk.TextView()
         self.logview.set_editable(False)
         self.logview.set_cursor_visible(False)
         self.logview.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        self.logview.set_left_margin(4)
-        self.logview.set_right_margin(4)
-        self.logview.set_top_margin(4)
-        self.logview.set_bottom_margin(4)
+        self.logview.set_left_margin(16)
+        self.logview.set_right_margin(16)
+        self.logview.set_top_margin(14)
+        self.logview.set_bottom_margin(14)
         self.logview.get_style_context().add_class("console")
         self.logbuf = self.logview.get_buffer()
-        self.logbuf.create_tag("ts", foreground="#8a8a8a")
-        self.logbuf.create_tag("ok", foreground="#0f7b0f")
-        self.logbuf.create_tag("err", foreground="#c42b1c")
-        self.logview.set_size_request(-1, 110)
+        self.log_tags = {}
+        for name in ("ts", "ok", "err"):
+            self.log_tags[name] = self.logbuf.create_tag(name)
+        self._style_log_tags()
+        self.logview.set_size_request(-1, 120)
 
-        scroller = Gtk.ScrolledWindow()
-        scroller.get_style_context().add_class("console-scroll")
-        scroller.set_policy(
+        self.console_scroller = Gtk.ScrolledWindow()
+        self.console_scroller.get_style_context().add_class("console-scroll")
+        self.console_scroller.set_policy(
             Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-        scroller.set_vexpand(True)
-        scroller.add(self.logview)
-        wrapper.pack_start(scroller, True, True, 0)
+        self.console_scroller.set_vexpand(True)
+        self.console_scroller.set_size_request(-1, 178)
+        self.console_scroller.add(self.logview)
+        wrapper.pack_start(self.console_scroller, True, True, 0)
+
+        self.peekbar = Gtk.EventBox()
+        self.peekbar.get_style_context().add_class("peekbar")
+        self.peekbar.set_visible_window(True)
+        peek = Gtk.Box(spacing=10)
+        peek.set_margin_start(16)
+        peek.set_margin_end(16)
+        peek.set_margin_top(10)
+        peek.set_margin_bottom(10)
+        self.peek_time = Gtk.Label(label="", xalign=0)
+        self.peek_time.get_style_context().add_class("peek")
+        self.peek_time.get_style_context().add_class("peek-dim")
+        self.peek_text = Gtk.Label(label="No output yet", xalign=0)
+        self.peek_text.get_style_context().add_class("peek")
+        self.peek_text.set_ellipsize(3)
+        peek.pack_start(self.peek_time, False, False, 0)
+        peek.pack_start(self.peek_text, True, True, 0)
+        self.peekbar.add(peek)
+        self.peekbar.set_no_show_all(True)
+        wrapper.pack_start(self.peekbar, False, False, 0)
+
         return wrapper
 
     def _build_footer(self):
-        bar = Gtk.Box(spacing=2)
-        bar.set_margin_top(2)
-        bar.set_margin_bottom(4)
+        bar = Gtk.Box(spacing=6)
+        bar.get_style_context().add_class("foot")
+        bar.set_margin_top(0)
+        bar.set_margin_bottom(10)
 
-        bar.pack_start(self._build_config_menu(), False, False, 0)
-        for text, callback, tip in (
-            ("Netstat", self._show_netstat, "Show listening TCP ports"),
-            ("Shell", self._open_shell,
-             "Open a terminal with XAMPP's php/mysql tools on PATH"),
-            ("MySQL", self._open_mysql_console,
-             "Open the XAMPP MySQL console as root"),
-            ("Explorer", lambda: self._open_web(
-                "http://localhost/"),
-             "Open your htdocs site in the browser (http://localhost/)"),
-            ("Files", lambda: self._open_dir(
-                os.path.join(XAMPP_ROOT, "htdocs")),
-             "Open htdocs in the file manager to edit files"),
-            ("phpMyAdmin", lambda: self._open_web(
-                "http://127.0.0.1/phpmyadmin/"), "Open phpMyAdmin"),
-        ):
-            button = Gtk.Button(label=text)
-            button.get_style_context().add_class("flatlink")
-            button.set_tooltip_text(tip)
-            button.connect("clicked", lambda _b, cb=callback: cb())
-            bar.pack_start(button, False, False, 0)
-
-        version = Gtk.Label(label=f"v{__version__}")
-        version.get_style_context().add_class("up")
-        version.set_margin_start(6)
+        version = Gtk.Label(label=f"Version {__version__}", xalign=0)
+        version.get_style_context().add_class("version")
         bar.pack_start(version, False, False, 0)
 
-        update_btn = Gtk.Button(label="Update")
-        update_btn.get_style_context().add_class("flatlink")
-        update_btn.set_tooltip_text("Check for and install the latest version")
-        update_btn.connect("clicked", lambda *_: self._open_updater())
+        quit_btn = Gtk.Button(label="Quit")
+        quit_btn.get_style_context().add_class("footlink")
+        quit_btn.set_relief(Gtk.ReliefStyle.NONE)
+        quit_btn.set_focus_on_click(False)
+        quit_btn.set_tooltip_text("Close the control panel")
+        quit_btn.connect("clicked", lambda *_: self.close())
+
         help_btn = Gtk.Button(label="Help")
-        help_btn.get_style_context().add_class("flatlink")
+        help_btn.get_style_context().add_class("footlink")
+        help_btn.set_relief(Gtk.ReliefStyle.NONE)
+        help_btn.set_focus_on_click(False)
         help_btn.set_tooltip_text("About this control panel")
         help_btn.connect("clicked", lambda *_: self._about())
+
+        update_btn = Gtk.Button(label="Update")
+        update_btn.get_style_context().add_class("footlink")
+        update_btn.set_relief(Gtk.ReliefStyle.NONE)
+        update_btn.set_focus_on_click(False)
+        update_btn.set_tooltip_text(
+            "Check for and install the latest version")
+        update_btn.connect("clicked", lambda *_: self._open_updater())
+
+        bar.pack_end(quit_btn, False, False, 0)
         bar.pack_end(help_btn, False, False, 0)
         bar.pack_end(update_btn, False, False, 0)
         return bar
 
+    def _toggle_console(self):
+        self.console_collapsed = not self.console_collapsed
+        if self.console_collapsed:
+            self._update_peek()
+            self.console_scroller.hide()
+            self.peekbar.show_all()
+            self.collapse_btn.set_tooltip_text("Show console output")
+            self.collapse_btn.get_accessible().set_name("Show console output")
+        else:
+            self.peekbar.hide()
+            self.console_scroller.show()
+            self.collapse_btn.set_tooltip_text("Hide console output")
+            self.collapse_btn.get_accessible().set_name("Hide console output")
+        self._update_collapse_icon()
+
+    def _update_peek(self):
+        text = self.logbuf.get_text(
+            self.logbuf.get_start_iter(), self.logbuf.get_end_iter(), True)
+        lines = text.rstrip("\n").splitlines()
+        if not lines:
+            self.peek_time.set_text("")
+            self.peek_text.set_text("No output yet")
+            return
+        last = lines[-1]
+        stamp = ""
+        if last.startswith("["):
+            end = last.find("]")
+            if end > 0:
+                stamp = last[1:end]
+                last = last[end + 1:].strip()
+        self.peek_time.set_text(stamp)
+        self.peek_text.set_text(last)
+
+    def _style_log_tags(self):
+        if not hasattr(self, "log_tags"):
+            return
+        palette = PALETTES[self.theme]
+        self.log_tags["ts"].set_property("foreground", palette["con_dim"])
+        self.log_tags["ok"].set_property("foreground", palette["con_ok"])
+        self.log_tags["err"].set_property("foreground", palette["con_bad"])
+
+    def _asset_image(self, name, size):
+        pixbuf = asset_icon(name, self.theme, size)
+        if pixbuf is None:
+            return None
+        image = Gtk.Image.new_from_pixbuf(pixbuf)
+        self.tool_icons.append((image, name, size))
+        return image
+
+    def _refresh_tool_icons(self):
+        for image, name, size in self.tool_icons:
+            pixbuf = asset_icon(name, self.theme, size)
+            if pixbuf is not None:
+                image.set_from_pixbuf(pixbuf)
+        self._update_collapse_icon()
+
+    def _update_collapse_icon(self):
+        name = "chevron-up" if self.console_collapsed else "chevron-down"
+        pixbuf = asset_icon(name, self.theme, 14)
+        if pixbuf is not None:
+            self.collapse_image.set_from_pixbuf(pixbuf)
+
+    def _update_state_glyph(self):
+        pixbuf = asset_icon(
+            "check" if self.state_running else "minus", self.theme, 16)
+        if pixbuf is not None:
+            self.state_glyph.set_from_pixbuf(pixbuf)
+
+    def _update_theme_button(self):
+        name = "sun" if self.theme == "dark" else "moon"
+        pixbuf = asset_icon(name, self.theme, 18)
+        if pixbuf is not None:
+            self.theme_image.set_from_pixbuf(pixbuf)
+        pixbuf = asset_icon("refresh", self.theme, 18)
+        if pixbuf is not None:
+            self.refresh_image.set_from_pixbuf(pixbuf)
+        if self.theme == "dark":
+            self.theme_btn.set_tooltip_text("Switch to light theme")
+        else:
+            self.theme_btn.set_tooltip_text("Switch to dark theme")
+
+    def _toggle_theme(self):
+        self.theme = "dark" if self.theme == "light" else "light"
+        self._apply_css()
+        self._update_theme_button()
+        self._refresh_tool_icons()
+        for row in self.rows.values():
+            row.set_theme(self.theme)
+        self._update_state_glyph()
+        parser = load_settings()
+        if not parser.has_section("general"):
+            parser.add_section("general")
+        parser.set("general", "theme", self.theme)
+        try:
+            os.makedirs(SETTINGS_DIR, exist_ok=True)
+            with open(SETTINGS_PATH, "w", encoding="utf-8") as handle:
+                parser.write(handle)
+        except OSError:
+            pass
+
     def _build_config_menu(self):
         button = Gtk.MenuButton(label="Config  \u25be")
-        button.get_style_context().add_class("flatlink")
+        button.get_style_context().add_class("btn")
+        button.get_style_context().add_class("sm")
+        button.get_style_context().add_class("trail")
+        button.set_relief(Gtk.ReliefStyle.NONE)
+        button.set_focus_on_click(False)
         button.set_tooltip_text("Open configuration files")
 
         popover = Gtk.Popover.new(button)
@@ -1653,52 +2020,36 @@ class Panel(Gtk.ApplicationWindow):
 
     def _refresh(self, initial=False):
         running_count = 0
-        oldest_uptime = None
+        longest_uptime = None
         self._syncing = True
         for key, row in self.rows.items():
             running, pids = self._status(row.module)
             if running:
                 running_count += 1
 
-            dot_ctx = row.dot.get_style_context()
-            name_ctx = row.name.get_style_context()
-            status_ctx = row.status.get_style_context()
+            ports_text = ", ".join(str(port) for port in row.module.ports)
+            uptime_text = "\u2014"
+            pid_text = "\u2014"
             if running:
-                dot_ctx.add_class("running")
-                name_ctx.add_class("running")
-                status_ctx.add_class("running")
-                if not row.busy:
-                    row.status.set_text("Running")
                 if pids:
-                    row.pid.set_text(f"PID {primary_pid(pids)}")
-                    row.pid.set_tooltip_text(
-                        "Processes: " + ", ".join(str(pid) for pid in pids))
-                    seconds = [pid_uptime(pid) for pid in pids]
+                    pid = primary_pid(pids)
+                    if pid is not None:
+                        pid_text = str(pid)
+                        row.pid.set_tooltip_text(
+                            "Processes: "
+                            + ", ".join(str(item) for item in pids))
+                    seconds = [pid_uptime(item) for item in pids]
                     seconds = [value for value in seconds
                                if value is not None]
                     if seconds:
                         longest = max(seconds)
-                        oldest_uptime = max(oldest_uptime or 0, longest)
-                        text = "up " + human_duration(longest)
-                        if row.uptime.get_text() != text:
-                            row.uptime.set_text(text)
-                    elif row.uptime.get_text():
-                        row.uptime.set_text("")
-                else:
-                    row.pid.set_text("")
-                    row.pid.set_tooltip_text(None)
-                    row.uptime.set_text("")
+                        longest_uptime = max(longest_uptime or 0, longest)
+                        uptime_text = human_duration(longest)
             else:
-                dot_ctx.remove_class("running")
-                name_ctx.remove_class("running")
-                status_ctx.remove_class("running")
-                if not row.busy:
-                    row.status.set_text("Stopped")
-                row.pid.set_text("")
                 row.pid.set_tooltip_text(None)
-                row.uptime.set_text("")
 
-            row.chip.set_sensitive(running)
+            row.set_state(running, ports_text, uptime_text, pid_text)
+            row.set_admin(running and not self.busy and not row.busy)
             row.switch.set_sensitive(not self.busy and not row.busy)
             if not row.busy and row.switch.get_active() != running:
                 row.switch.set_active(running)
@@ -1714,23 +2065,33 @@ class Panel(Gtk.ApplicationWindow):
         self._syncing = False
 
         total = len(self.rows)
-        if running_count == total:
+        busy = self.busy or any(row.busy for row in self.rows.values())
+        if busy:
+            text = "Updating services\u2026"
+        elif running_count == total:
             text = "All services running"
         elif running_count == 0:
             text = "All services stopped"
         else:
             text = f"{running_count} of {total} running"
-        if running_count and oldest_uptime:
-            text += "  \u00b7  up " + human_duration(oldest_uptime)
         if self.state_label.get_text() != text:
             self.state_label.set_text(text)
-        dot_ctx = self.state_dot.get_style_context()
-        dot_ctx.remove_class("running")
-        dot_ctx.remove_class("partial")
-        if running_count == total:
-            dot_ctx.add_class("running")
-        elif running_count:
-            dot_ctx.add_class("partial")
+
+        if running_count and longest_uptime:
+            up_text = "Up " + human_duration(longest_uptime)
+        else:
+            up_text = ""
+        if self.uptime_label.get_text() != up_text:
+            self.uptime_label.set_text(up_text)
+
+        if busy:
+            self.state_spinner.start()
+            self.state_badge.set_visible_child_name("busy")
+        else:
+            self.state_spinner.stop()
+            self.state_badge.set_visible_child_name("glyph")
+        self.state_running = running_count == total
+        self._update_state_glyph()
 
         self.start_all_btn.set_sensitive(
             not self.busy and running_count < total)
@@ -1927,8 +2288,14 @@ class Panel(Gtk.ApplicationWindow):
                 self.logbuf.get_end_iter(), message + "\n", kind)
         else:
             self.logbuf.insert(self.logbuf.get_end_iter(), message + "\n")
-        self.logview.scroll_to_iter(
-            self.logbuf.get_end_iter(), 0.0, False, 0, 0)
+        if not self.console_collapsed:
+            self.logview.scroll_to_iter(
+                self.logbuf.get_end_iter(), 0.0, False, 0, 0)
+        has_text = self.logbuf.get_char_count() > 0
+        self.copy_btn.set_sensitive(has_text)
+        self.clear_btn.set_sensitive(has_text)
+        if self.console_collapsed:
+            self._update_peek()
 
     def _log_output(self, text):
         if not text:
@@ -1947,6 +2314,10 @@ class Panel(Gtk.ApplicationWindow):
 
     def _clear_log(self):
         self.logbuf.set_text("")
+        self.copy_btn.set_sensitive(False)
+        self.clear_btn.set_sensitive(False)
+        if self.console_collapsed:
+            self._update_peek()
 
     def _copy_log(self):
         start = self.logbuf.get_start_iter()
@@ -1955,18 +2326,30 @@ class Panel(Gtk.ApplicationWindow):
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         clipboard.set_text(text, -1)
         clipboard.store()
+        self.copy_label.set_text("Copied")
+        GLib.timeout_add(1600, self._reset_copy_label)
         self._log("Console copied to clipboard.")
+
+    def _reset_copy_label(self):
+        self.copy_label.set_text("Copy")
+        return False
 
     def _apply_css(self):
         settings = Gtk.Settings.get_default()
         if settings is not None:
             settings.set_property("gtk-application-prefer-dark-theme", False)
-        provider = Gtk.CssProvider()
-        provider.load_from_data(CSS.encode("utf-8"))
         screen = Gdk.Screen.get_default()
+        if self._css_provider is None:
+            self._css_provider = Gtk.CssProvider()
+            if screen is not None:
+                Gtk.StyleContext.add_provider_for_screen(
+                    screen, self._css_provider,
+                    Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self._css_provider.load_from_data(
+            build_css(self.theme).encode("utf-8"))
         if screen is not None:
-            Gtk.StyleContext.add_provider_for_screen(
-                screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            Gtk.StyleContext.reset_widgets(screen)
+        self._style_log_tags()
 
 
 # ---------------------------------------------------------------------------
