@@ -12,18 +12,20 @@ the Windows build) and works with any XAMPP for Linux installation.
 
 ## Features
 
-- **Start / Stop** each service, plus **Start All** and **Stop All**.
+- **One switch per service**, plus **Start all** and **Stop all**.
 - **Live status** read from the process table, so MariaDB is detected correctly
   even when XAMPP's own `status` command cannot see it.
-- **PIDs and ports** for every module, with the full process list in a tooltip.
+- **Uptime, PIDs and ports** for every module, refreshed every two seconds.
 - **Console** with timestamped, colour-coded command output.
-- **Admin**, **Config** and **Logs** buttons for each module.
+- **Quick chips** that open localhost, phpMyAdmin or FTP in one click.
+- **Config** and **Logs** links for each module.
 - **Quick actions**: Config menu, Netstat, Shell, MySQL console, Explorer
   (localhost), Files, phpMyAdmin, Update and Help.
 - **Built-in updater** with version check, validation, rollback and restart.
-- **Windows 11 inspired light theme** with a custom titlebar.
-- Remembers window size, debounces double-clicks, and disables Start while a
-  service is already running.
+- **Flat Windows 11 light theme** with the real XAMPP logo, a personal
+  greeting and subtle motion (pulsing status, animated switches, row flashes).
+- Remembers window size, debounces double-clicks, and locks a row while it is
+  starting or stopping.
 - Keyboard shortcuts: `F5` refresh, `Ctrl+L` clear console, `Ctrl+Q` quit.
 - Installs a menu entry and a launcher; one command to install, one to remove.
 
@@ -74,7 +76,7 @@ xampp-control-panel
 ### From a downloaded archive
 
 ```sh
-tar -xzf xampp-control-panel-1.2.1.tar.gz
+tar -xzf xampp-control-panel-1.3.0.tar.gz
 cd xampp-control-panel
 chmod +x install.sh packaging/*.sh   # not needed after a git clone
 ./install.sh
@@ -134,9 +136,9 @@ versions installed. The panel's **Explorer** button does the same job.
 
 | Action | What it does |
 | --- | --- |
-| **Start / Stop** | Starts or stops that service through `/opt/lampp/xampp`. |
-| **Start All / Stop All** | Applies the action to every module that needs it. |
-| **Admin** | Opens the module's web interface (localhost or phpMyAdmin). |
+| **Switch** | Starts or stops that service through `/opt/lampp/xampp`. |
+| **Start all / Stop all** | Applies the action to every module that needs it. |
+| **localhost / phpMyAdmin / FTP** | Opens the module's web interface. |
 | **Config** | Opens the module's configuration file in your editor. |
 | **Logs** | Opens the newest log file for that module. |
 | **Config ▾** | Opens `httpd.conf`, `php.ini`, `my.cnf` or phpMyAdmin's config. |
@@ -273,4 +275,6 @@ installer scripts live in `packaging/`.
 MIT. See [LICENSE](LICENSE).
 
 XAMPP is a trademark of Apache Friends. This project is an independent
-front-end and is not affiliated with or endorsed by Apache Friends.
+front-end and is not affiliated with or endorsed by Apache Friends. The
+bundled logo is XAMPP's own mark, taken from the XAMPP dashboard and used
+only to identify the software this panel controls.

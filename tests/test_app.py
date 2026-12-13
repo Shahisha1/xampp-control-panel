@@ -82,6 +82,20 @@ class HelperTests(unittest.TestCase):
     def test_int_setting_fallback(self):
         self.assertEqual(panel.int_setting("missing", "value", 42), 42)
 
+    def test_human_duration(self):
+        self.assertEqual(panel.human_duration(9), "9s")
+        self.assertEqual(panel.human_duration(90), "1m")
+        self.assertEqual(panel.human_duration(3660), "1h 01m")
+        self.assertEqual(panel.human_duration(90000), "1d 1h")
+
+    def test_pid_uptime_for_this_process(self):
+        seconds = panel.pid_uptime(os.getpid())
+        self.assertIsNotNone(seconds)
+        self.assertGreaterEqual(seconds, 0)
+
+    def test_greeting_is_not_empty(self):
+        self.assertTrue(panel.greeting_text())
+
 
 if __name__ == "__main__":
     unittest.main()

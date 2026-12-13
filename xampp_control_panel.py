@@ -31,7 +31,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 
-__version__ = "1.2.1"
+__version__ = "1.3.0"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -91,6 +91,50 @@ def int_setting(section, option, fallback):
         return int(setting(section, option, str(fallback)))
     except (TypeError, ValueError):
         return fallback
+
+
+def greeting_text():
+    """A small personal hello for the top of the window."""
+    hour = time.localtime().tm_hour
+    if 5 <= hour < 12:
+        part = "Good morning"
+    elif 12 <= hour < 18:
+        part = "Good afternoon"
+    else:
+        part = "Good evening"
+    name = (os.environ.get("USER") or os.environ.get("LOGNAME") or "").strip()
+    if name and name.lower() != "root":
+        return f"{part}, {name.capitalize()}"
+    return part
+
+
+def pid_uptime(pid):
+    """Seconds this process has been alive, or None if it disappeared."""
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8",
+                  errors="replace") as handle:
+            raw = handle.read()
+        rest = raw[raw.rfind(")") + 2:].split()
+        started = int(rest[19]) / os.sysconf("SC_CLK_TCK")
+        with open("/proc/uptime", encoding="utf-8") as handle:
+            now = float(handle.read().split()[0])
+        return max(0.0, now - started)
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def human_duration(seconds):
+    seconds = int(seconds)
+    if seconds < 60:
+        return f"{seconds}s"
+    minutes, _ = divmod(seconds, 60)
+    if minutes < 60:
+        return f"{minutes}m"
+    hours, minutes = divmod(minutes, 60)
+    if hours < 24:
+        return f"{hours}h {minutes:02d}m"
+    days, hours = divmod(hours, 24)
+    return f"{days}d {hours}h"
 
 
 def detect_xampp_root():
@@ -732,15 +776,133 @@ popover > contents {
 }
 
 textview.console, textview.console text {
-    background-color: #fbfbfb;
-    color: #262626;
+    background-color: transparent;
+    color: #2a2a2a;
     font-family: "DejaVu Sans Mono", monospace;
     font-size: 9pt;
 }
 scrolledwindow.console-scroll {
-    border: 1px solid #e9e9e9;
+    border: none;
+    background-color: transparent;
+}
+
+/* -- flat layout -------------------------------------------------------- */
+
+label.greet {
+    font-size: 10pt;
+    color: #6a6a6a;
+}
+label.stat {
+    font-size: 10.5pt;
+    color: #4a4a4a;
+}
+label.stat.running { color: #0f7b0f; }
+label.up {
+    font-size: 9pt;
+    color: #7a7a7a;
+    font-family: "DejaVu Sans Mono", monospace;
+}
+
+button.big {
+    min-height: 36px;
+    padding: 2px 20px;
     border-radius: 6px;
-    background-color: #fbfbfb;
+    font-size: 10.5pt;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+button.textlink {
+    background-color: transparent;
+    border-color: transparent;
+    color: #005fb8;
+    min-height: 26px;
+    padding: 0 6px;
+    font-size: 9pt;
+    transition: background-color 160ms ease;
+}
+button.textlink:hover {
+    background-color: #e8f1fb;
+    border-color: transparent;
+}
+button.chip {
+    background-color: #f2f7fc;
+    border: 1px solid #d8e8f8;
+    border-radius: 10px;
+    color: #005fb8;
+    font-size: 9pt;
+    font-weight: 600;
+    min-height: 22px;
+    padding: 0 10px;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+button.chip:hover {
+    background-color: #e3eefb;
+    border-color: #bcd8f2;
+}
+button.chip:disabled {
+    background-color: #f4f4f4;
+    border-color: #e6e6e6;
+    color: #a6a6a6;
+}
+
+eventbox.rowbox {
+    background-color: transparent;
+    border-radius: 6px;
+    padding: 2px 8px;
+    transition: background-color 900ms ease;
+}
+eventbox.rowbox:hover {
+    background-color: #eef3f9;
+}
+eventbox.rowbox.flash-ok { background-color: #e3f3e3; }
+eventbox.rowbox.flash-err { background-color: #fbe6e4; }
+
+label.dot {
+    font-size: 12pt;
+    color: #b6b6b6;
+    transition: color 240ms ease;
+}
+label.dot.running {
+    color: #0f7b0f;
+    animation: dotpulse 2.6s ease-in-out infinite;
+}
+label.dot.partial {
+    color: #c98a00;
+    animation: dotpulse 2.6s ease-in-out infinite;
+}
+@keyframes dotpulse {
+    0% { opacity: 1.0; }
+    50% { opacity: 0.45; }
+    100% { opacity: 1.0; }
+}
+
+switch {
+    background-color: #e4e4e4;
+    border: 1px solid #d6d6d6;
+    border-radius: 12px;
+    min-width: 42px;
+    min-height: 23px;
+    transition: background-color 200ms ease, border-color 200ms ease;
+}
+switch:checked {
+    background-color: #0067c0;
+    border-color: #0067c0;
+}
+switch slider {
+    background-color: #ffffff;
+    border: 1px solid #d0d0d0;
+    border-radius: 10px;
+    min-width: 17px;
+    min-height: 17px;
+    margin: 2px;
+    transition: margin 200ms ease;
+}
+switch:checked slider {
+    border-color: #0067c0;
+}
+
+separator.hairline {
+    background-color: #e6e6e6;
+    min-height: 1px;
 }
 """
 
@@ -750,68 +912,157 @@ scrolledwindow.console-scroll {
 # ---------------------------------------------------------------------------
 
 class ModuleRow:
+    """One flat service line: state, quick access, uptime and a switch."""
+
     def __init__(self, module):
         self.module = module
+        self.busy = False
 
         self.dot = Gtk.Label(label="\u25cf")
         self.dot.get_style_context().add_class("dot")
         self.dot.set_valign(Gtk.Align.CENTER)
-        self.dot.set_margin_end(2)
+
+        self.spinner = Gtk.Spinner()
+        self.spinner.set_valign(Gtk.Align.CENTER)
+
+        self.badge = Gtk.Stack()
+        self.badge.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.badge.set_transition_duration(180)
+        self.badge.add_named(self.dot, "dot")
+        self.badge.add_named(self.spinner, "busy")
+        self.badge.set_valign(Gtk.Align.CENTER)
+        self.badge.set_size_request(18, -1)
 
         self.name = Gtk.Label(label=module.name, xalign=0)
         self.name.get_style_context().add_class("modname")
         self.status = Gtk.Label(label="Stopped", xalign=0)
         self.status.get_style_context().add_class("modsub")
 
-        self.pid = Gtk.Label(label="\u2014", xalign=1)
+        self.chip = Gtk.Button(label=self._chip_label())
+        self.chip.get_style_context().add_class("chip")
+        self.chip.set_relief(Gtk.ReliefStyle.NONE)
+        self.chip.set_focus_on_click(False)
+        self.chip.set_can_focus(False)
+        self.chip.set_valign(Gtk.Align.CENTER)
+
+        ports = ", ".join(str(port) for port in module.ports)
+        self.ports = Gtk.Label(label=ports, xalign=1)
+        self.ports.get_style_context().add_class("colval")
+        self.ports.get_style_context().add_class("mono")
+        self.ports.set_width_chars(7)
+        self.ports.set_valign(Gtk.Align.CENTER)
+
+        self.uptime = Gtk.Label(label="", xalign=1)
+        self.uptime.get_style_context().add_class("up")
+        self.uptime.set_width_chars(11)
+        self.uptime.set_xalign(1)
+        self.uptime.set_valign(Gtk.Align.CENTER)
+
+        self.pid = Gtk.Label(label="", xalign=1)
         self.pid.get_style_context().add_class("colval")
         self.pid.get_style_context().add_class("mono")
         self.pid.set_width_chars(9)
         self.pid.set_valign(Gtk.Align.CENTER)
 
-        self.ports = Gtk.Label(
-            label=", ".join(str(port) for port in module.ports), xalign=1)
-        self.ports.get_style_context().add_class("colval")
-        self.ports.set_width_chars(8)
-        self.ports.set_valign(Gtk.Align.CENTER)
+        self.config_btn = self._link("Config")
+        self.logs_btn = self._link("Logs")
+        self.links = Gtk.Box(spacing=2)
+        self.links.set_valign(Gtk.Align.CENTER)
+        self.links.pack_start(self.config_btn, False, False, 0)
+        self.links.pack_start(self.logs_btn, False, False, 0)
 
-        self.start_btn = self._button("Start", "suggested-action")
-        self.stop_btn = self._button("Stop")
-        self.admin_btn = self._button("Admin")
-        self.config_btn = self._button("Config")
-        self.logs_btn = self._button("Logs")
+        self.switch = Gtk.Switch()
+        self.switch.set_valign(Gtk.Align.CENTER)
+        self.switch.set_can_focus(False)
+        self.switch.set_tooltip_text(f"Start or stop {module.name}")
 
-        self.actions = Gtk.Box(spacing=6)
-        self.actions.set_halign(Gtk.Align.END)
-        self.actions.set_valign(Gtk.Align.CENTER)
-        for button in (self.start_btn, self.stop_btn, self.admin_btn,
-                       self.config_btn, self.logs_btn):
-            self.actions.pack_start(button, False, False, 0)
-
-        self.names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
-        self.names.set_valign(Gtk.Align.CENTER)
-        self.names.pack_start(self.name, False, False, 0)
-        self.names.pack_start(self.status, False, False, 0)
-
-        if module.admin:
-            self.admin_btn.set_tooltip_text(f"Open {module.admin}")
-        else:
-            self.admin_btn.set_tooltip_text(
-                "No web interface for this module")
-        self.start_btn.set_tooltip_text(f"Start {module.name}")
-        self.stop_btn.set_tooltip_text(f"Stop {module.name}")
+        self.chip.set_tooltip_text({
+            "apache": "Open http://localhost/",
+            "mysql": "Open phpMyAdmin",
+            "proftpd": "Open ftp://localhost/",
+        }.get(module.key, "Open"))
         self.config_btn.set_tooltip_text(f"Edit {module.name} configuration")
         self.logs_btn.set_tooltip_text(f"Open {module.name} logs")
 
+        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        names.set_valign(Gtk.Align.CENTER)
+        names.pack_start(self.name, False, False, 0)
+        names.pack_start(self.status, False, False, 0)
+
+        inner = Gtk.Box(spacing=12)
+        inner.set_margin_top(10)
+        inner.set_margin_bottom(10)
+        inner.set_margin_start(4)
+        inner.set_margin_end(2)
+        chipbox = Gtk.Box()
+        chipbox.set_size_request(104, -1)
+        chipbox.set_valign(Gtk.Align.CENTER)
+        chipbox.pack_start(self.chip, False, False, 0)
+        inner.pack_start(self.badge, False, False, 0)
+        inner.pack_start(names, True, True, 0)
+        inner.pack_start(chipbox, False, False, 0)
+        inner.pack_start(self.ports, False, False, 0)
+        inner.pack_start(self.uptime, False, False, 0)
+        inner.pack_start(self.pid, False, False, 0)
+        inner.pack_start(self.links, False, False, 0)
+        inner.pack_start(self.switch, False, False, 0)
+
+        self.box = Gtk.EventBox()
+        self.box.get_style_context().add_class("rowbox")
+        self.box.set_visible_window(True)
+        self.box.add(inner)
+
+        self._flash_source = None
+
+    def _chip_label(self):
+        return {
+            "apache": "localhost",
+            "mysql": "phpMyAdmin",
+            "proftpd": "FTP",
+        }.get(self.module.key, "Open")
+
     @staticmethod
-    def _button(label, css_class=None):
+    def _link(label):
         button = Gtk.Button(label=label)
-        button.get_style_context().add_class("compact")
+        button.get_style_context().add_class("textlink")
         button.set_relief(Gtk.ReliefStyle.NONE)
         button.set_focus_on_click(False)
-        if css_class:
-            button.get_style_context().add_class(css_class)
+        button.set_can_focus(False)
         return button
+
+    # -- animated state ----------------------------------------------------
+
+    def set_busy(self, text):
+        self.busy = True
+        self.status.set_text(text)
+        self.spinner.start()
+        self.badge.set_visible_child_name("busy")
+        self.switch.set_sensitive(False)
+        self.chip.set_sensitive(False)
+
+    def clear_busy(self):
+        if not self.busy:
+            return
+        self.busy = False
+        self.spinner.stop()
+        self.badge.set_visible_child_name("dot")
+
+    def flash(self, ok):
+        context = self.box.get_style_context()
+        good, bad = "flash-ok", "flash-err"
+        context.remove_class(good)
+        context.remove_class(bad)
+        context.add_class(good if ok else bad)
+        if self._flash_source is not None:
+            GLib.source_remove(self._flash_source)
+
+        def settle():
+            context.remove_class(good)
+            context.remove_class(bad)
+            self._flash_source = None
+            return False
+
+        self._flash_source = GLib.timeout_add(950, settle)
 
 
 # ---------------------------------------------------------------------------
@@ -831,6 +1082,7 @@ class Panel(Gtk.ApplicationWindow):
         self.set_size_request(900, 620)
         self.version = xampp_version()
         self.busy = False
+        self._syncing = False
         self.rows = {}
         self.previous = {}
         self.first_refresh = True
@@ -862,18 +1114,26 @@ class Panel(Gtk.ApplicationWindow):
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        content.set_margin_start(18)
-        content.set_margin_end(18)
-        content.set_margin_top(16)
-        content.set_margin_bottom(16)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        content.set_margin_start(22)
+        content.set_margin_end(22)
+        content.set_margin_top(14)
+        content.set_margin_bottom(0)
         content.pack_start(self._build_hero(), False, False, 0)
+        content.pack_start(self._hairline(), False, False, 0)
         content.pack_start(self._build_modules(), False, False, 0)
         content.pack_start(self._build_console(), True, True, 0)
+        content.pack_start(self._hairline(), False, False, 0)
         content.pack_start(self._build_footer(), False, False, 0)
         scroller.add(content)
         outer.pack_start(scroller, True, True, 0)
         self.add(outer)
+
+    @staticmethod
+    def _hairline():
+        line = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+        line.get_style_context().add_class("hairline")
+        return line
 
     def _build_titlebar(self):
         header = Gtk.HeaderBar()
@@ -968,175 +1228,142 @@ class Panel(Gtk.ApplicationWindow):
     # -- sections ----------------------------------------------------------
 
     def _build_hero(self):
-        frame = Gtk.Frame()
-        frame.get_style_context().add_class("card")
-        frame.set_shadow_type(Gtk.ShadowType.NONE)
-        box = Gtk.Box(spacing=16)
-        box.set_border_width(16)
-        frame.add(box)
+        box = Gtk.Box(spacing=18)
+        box.set_margin_top(6)
+        box.set_margin_bottom(2)
 
-        icon = load_icon(46)
+        icon = load_icon(54)
         if icon is not None:
             icon.set_valign(Gtk.Align.CENTER)
             box.pack_start(icon, False, False, 0)
 
-        titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         titles.set_valign(Gtk.Align.CENTER)
+
+        greet = Gtk.Label(label=greeting_text(), xalign=0)
+        greet.get_style_context().add_class("greet")
+
         version_text = (
             f"XAMPP for Linux {self.version}" if self.version
             else "XAMPP for Linux")
         title = Gtk.Label(label=version_text, xalign=0)
         title.get_style_context().add_class("app-title")
-        subtitle = Gtk.Label(
-            label="Apache  \u00b7  MariaDB  \u00b7  PHP  \u00b7  "
-                  "ProFTPD  \u00b7  localhost",
-            xalign=0,
-        )
-        subtitle.get_style_context().add_class("app-sub")
+
+        state = Gtk.Box(spacing=7)
+        state.set_valign(Gtk.Align.CENTER)
+        self.state_dot = Gtk.Label(label="\u25cf")
+        self.state_dot.get_style_context().add_class("dot")
+        self.state_label = Gtk.Label(label="Checking\u2026", xalign=0)
+        self.state_label.get_style_context().add_class("stat")
+        state.pack_start(self.state_dot, False, False, 0)
+        state.pack_start(self.state_label, False, False, 0)
+
+        titles.pack_start(greet, False, False, 0)
         titles.pack_start(title, False, False, 0)
-        titles.pack_start(subtitle, False, False, 0)
+        titles.pack_start(state, False, False, 0)
         box.pack_start(titles, True, True, 0)
 
-        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        right.set_valign(Gtk.Align.CENTER)
-        self.pill = Gtk.Label(label="0 of 3 running")
-        self.pill.get_style_context().add_class("pill")
-        self.pill.set_halign(Gtk.Align.END)
-        version = Gtk.Label(
-            label=f"Control Panel v{__version__}", xalign=1)
-        version.get_style_context().add_class("app-sub")
-        right.pack_start(self.pill, False, False, 0)
-        right.pack_start(version, False, False, 0)
-        box.pack_end(right, False, False, 0)
-        return frame
+        actions = Gtk.Box(spacing=8)
+        actions.set_valign(Gtk.Align.CENTER)
+
+        refresh = Gtk.Button(label="\u27f3")
+        refresh.get_style_context().add_class("textlink")
+        refresh.set_tooltip_text("Refresh status (F5)")
+        refresh.set_focus_on_click(False)
+        refresh.set_can_focus(False)
+        refresh.connect("clicked", lambda *_: self._refresh())
+
+        self.stop_all_btn = Gtk.Button(label="Stop all")
+        self.stop_all_btn.get_style_context().add_class("big")
+        self.stop_all_btn.set_tooltip_text("Stop Apache, MySQL and ProFTPD")
+        self.stop_all_btn.set_focus_on_click(False)
+        self.stop_all_btn.connect("clicked", lambda *_: self._stop_all())
+
+        self.start_all_btn = Gtk.Button(label="Start all")
+        self.start_all_btn.get_style_context().add_class("big")
+        self.start_all_btn.get_style_context().add_class("suggested-action")
+        self.start_all_btn.set_tooltip_text("Start Apache, MySQL and ProFTPD")
+        self.start_all_btn.set_focus_on_click(False)
+        self.start_all_btn.connect("clicked", lambda *_: self._start_all())
+
+        actions.pack_start(refresh, False, False, 0)
+        actions.pack_start(self.stop_all_btn, False, False, 0)
+        actions.pack_start(self.start_all_btn, False, False, 0)
+        box.pack_end(actions, False, False, 0)
+        return box
 
     def _build_modules(self):
         wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
 
         head = Gtk.Box(spacing=8)
-        heading = Gtk.Label(label="Modules", xalign=0)
+        heading = Gtk.Label(label="Services", xalign=0)
         heading.get_style_context().add_class("h1")
         heading.set_valign(Gtk.Align.CENTER)
+        hint = Gtk.Label(label="flip a switch to start or stop",
+                         xalign=1)
+        hint.get_style_context().add_class("up")
         head.pack_start(heading, False, False, 0)
-
-        self.stop_all_btn = Gtk.Button(label="Stop All")
-        self.stop_all_btn.connect("clicked", lambda *_: self._stop_all())
-        self.start_all_btn = Gtk.Button(label="Start All")
-        self.start_all_btn.get_style_context().add_class("suggested-action")
-        self.start_all_btn.connect("clicked", lambda *_: self._start_all())
-        refresh_btn = Gtk.Button(label="\u27f3")
-        refresh_btn.set_tooltip_text("Refresh status (F5)")
-        refresh_btn.set_relief(Gtk.ReliefStyle.NONE)
-        refresh_btn.set_focus_on_click(False)
-        refresh_btn.set_can_focus(False)
-        refresh_btn.connect("clicked", lambda *_: self._refresh())
-        head.pack_end(self.start_all_btn, False, False, 0)
-        head.pack_end(self.stop_all_btn, False, False, 0)
-        head.pack_end(refresh_btn, False, False, 0)
-
+        head.pack_end(hint, False, False, 0)
         wrapper.pack_start(head, False, False, 0)
 
-        frame = Gtk.Frame()
-        frame.get_style_context().add_class("card")
-        frame.set_shadow_type(Gtk.ShadowType.NONE)
-        grid = Gtk.Grid(column_spacing=14, row_spacing=0)
-        grid.set_margin_start(16)
-        grid.set_margin_end(16)
-        grid.set_margin_top(10)
-        grid.set_margin_bottom(10)
-        frame.add(grid)
-
-        # column headings
-        heads = [
-            (1, "Module", Gtk.Align.START),
-            (2, "Actions", Gtk.Align.END),
-            (3, "PID(s)", Gtk.Align.END),
-            (4, "Port(s)", Gtk.Align.END),
-        ]
-        for column, text, align in heads:
-            label = Gtk.Label(label=text, xalign=0)
-            label.get_style_context().add_class("colhead")
-            label.set_halign(align)
-            grid.attach(label, column, 0, 1, 1)
-
-        row_index = 1
-        for module in MODULES:
+        rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        for index, module in enumerate(MODULES):
             row = ModuleRow(module)
             self.rows[module.key] = row
 
-            if row_index > 1:
-                separator = Gtk.Separator(
-                    orientation=Gtk.Orientation.HORIZONTAL)
-                separator.set_margin_start(0)
-                separator.set_margin_top(0)
-                separator.set_margin_bottom(0)
-                grid.attach(separator, 0, row_index, 5, 1)
-                row_index += 1
+            if index:
+                line = self._hairline()
+                line.set_margin_start(30)
+                rows.pack_start(line, False, False, 0)
 
-            grid.attach(row.dot, 0, row_index, 1, 1)
-            grid.attach(row.names, 1, row_index, 1, 1)
-            grid.attach(row.actions, 2, row_index, 1, 1)
-            grid.attach(row.pid, 3, row_index, 1, 1)
-            grid.attach(row.ports, 4, row_index, 1, 1)
-            row.dot.set_margin_top(11)
-            row.dot.set_margin_bottom(11)
-            row.names.set_margin_top(11)
-            row.names.set_margin_bottom(11)
-            row.actions.set_margin_top(9)
-            row.actions.set_margin_bottom(9)
+            rows.pack_start(row.box, False, False, 0)
 
-            row.start_btn.connect(
-                "clicked", lambda _b, m=module: self._start(m))
-            row.stop_btn.connect(
-                "clicked", lambda _b, m=module: self._stop(m))
-            row.admin_btn.connect(
-                "clicked", lambda _b, m=module: self._admin(m))
+            row.chip.connect(
+                "clicked", lambda _b, m=module: self._open_chip(m))
             row.config_btn.connect(
                 "clicked", lambda _b, m=module: self._open_config(m))
             row.logs_btn.connect(
                 "clicked", lambda _b, m=module: self._open_logs(m))
-            row_index += 1
+            row.switch.connect("state-set", self._on_switch, module)
 
-        wrapper.pack_start(frame, False, False, 0)
+        wrapper.pack_start(rows, False, False, 0)
         return wrapper
 
     def _build_console(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         wrapper.set_vexpand(True)
 
-        head = Gtk.Box(spacing=8)
+        head = Gtk.Box(spacing=4)
         heading = Gtk.Label(label="Console", xalign=0)
         heading.get_style_context().add_class("h1")
         head.pack_start(heading, False, False, 0)
+
+        copy_btn = Gtk.Button(label="Copy")
+        copy_btn.get_style_context().add_class("textlink")
+        copy_btn.set_tooltip_text("Copy the console text")
+        copy_btn.connect("clicked", lambda *_: self._copy_log())
         clear_btn = Gtk.Button(label="Clear")
-        clear_btn.get_style_context().add_class("flatlink")
+        clear_btn.get_style_context().add_class("textlink")
         clear_btn.set_tooltip_text("Clear the console (Ctrl+L)")
         clear_btn.connect("clicked", lambda *_: self._clear_log())
         head.pack_end(clear_btn, False, False, 0)
+        head.pack_end(copy_btn, False, False, 0)
         wrapper.pack_start(head, False, False, 0)
-
-        frame = Gtk.Frame()
-        frame.get_style_context().add_class("card")
-        frame.set_shadow_type(Gtk.ShadowType.NONE)
-        frame.set_vexpand(True)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.set_border_width(12)
-        frame.add(box)
 
         self.logview = Gtk.TextView()
         self.logview.set_editable(False)
         self.logview.set_cursor_visible(False)
         self.logview.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        self.logview.set_left_margin(6)
-        self.logview.set_right_margin(6)
-        self.logview.set_top_margin(6)
-        self.logview.set_bottom_margin(6)
+        self.logview.set_left_margin(4)
+        self.logview.set_right_margin(4)
+        self.logview.set_top_margin(4)
+        self.logview.set_bottom_margin(4)
         self.logview.get_style_context().add_class("console")
         self.logbuf = self.logview.get_buffer()
         self.logbuf.create_tag("ts", foreground="#8a8a8a")
         self.logbuf.create_tag("ok", foreground="#0f7b0f")
         self.logbuf.create_tag("err", foreground="#c42b1c")
-        self.logview.set_size_request(-1, 120)
+        self.logview.set_size_request(-1, 110)
 
         scroller = Gtk.ScrolledWindow()
         scroller.get_style_context().add_class("console-scroll")
@@ -1144,13 +1371,13 @@ class Panel(Gtk.ApplicationWindow):
             Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         scroller.set_vexpand(True)
         scroller.add(self.logview)
-        box.pack_start(scroller, True, True, 0)
-
-        wrapper.pack_start(frame, True, True, 0)
+        wrapper.pack_start(scroller, True, True, 0)
         return wrapper
 
     def _build_footer(self):
         bar = Gtk.Box(spacing=2)
+        bar.set_margin_top(2)
+        bar.set_margin_bottom(4)
 
         bar.pack_start(self._build_config_menu(), False, False, 0)
         for text, callback, tip in (
@@ -1167,8 +1394,6 @@ class Panel(Gtk.ApplicationWindow):
              "Open htdocs in the file manager to edit files"),
             ("phpMyAdmin", lambda: self._open_web(
                 "http://127.0.0.1/phpmyadmin/"), "Open phpMyAdmin"),
-            ("Update", self._open_updater,
-             "Check for and install the latest version"),
         ):
             button = Gtk.Button(label=text)
             button.get_style_context().add_class("flatlink")
@@ -1176,11 +1401,21 @@ class Panel(Gtk.ApplicationWindow):
             button.connect("clicked", lambda _b, cb=callback: cb())
             bar.pack_start(button, False, False, 0)
 
+        version = Gtk.Label(label=f"v{__version__}")
+        version.get_style_context().add_class("up")
+        version.set_margin_start(6)
+        bar.pack_start(version, False, False, 0)
+
+        update_btn = Gtk.Button(label="Update")
+        update_btn.get_style_context().add_class("flatlink")
+        update_btn.set_tooltip_text("Check for and install the latest version")
+        update_btn.connect("clicked", lambda *_: self._open_updater())
         help_btn = Gtk.Button(label="Help")
         help_btn.get_style_context().add_class("flatlink")
         help_btn.set_tooltip_text("About this control panel")
         help_btn.connect("clicked", lambda *_: self._about())
         bar.pack_end(help_btn, False, False, 0)
+        bar.pack_end(update_btn, False, False, 0)
         return bar
 
     def _build_config_menu(self):
@@ -1228,7 +1463,17 @@ class Panel(Gtk.ApplicationWindow):
         self._run_async(
             f"Starting {module.name}",
             lambda: self._start_module(module),
+            module=module,
         )
+
+    def _on_switch(self, switch, _state, module):
+        if self._syncing or self.busy:
+            return False
+        if switch.get_active():
+            self._start(module)
+        else:
+            self._stop(module)
+        return False
 
     @staticmethod
     def _start_module(module):
@@ -1242,11 +1487,12 @@ class Panel(Gtk.ApplicationWindow):
 
     def _stop(self, module):
         if module.key == "mysql":
-            self._run_async("Stopping MySQL", self._stop_mysql)
+            self._run_async("Stopping MySQL", self._stop_mysql, module=module)
         else:
             self._run_async(
                 f"Stopping {module.name}",
                 lambda: sudo_run([XAMPP_CMD, module.stop_cmd]),
+                module=module,
             )
 
     def _stop_mysql(self):
@@ -1296,7 +1542,7 @@ class Panel(Gtk.ApplicationWindow):
         for module in MODULES:
             if not self._status(module)[0]:
                 steps.append((f"Starting {module.name}",
-                              [XAMPP_CMD, module.start_cmd]))
+                              [XAMPP_CMD, module.start_cmd], module))
         if steps:
             self._run_sequence(steps)
 
@@ -1306,21 +1552,33 @@ class Panel(Gtk.ApplicationWindow):
             if not self._status(module)[0]:
                 continue
             if module.key == "mysql":
-                steps.append(("Stopping MySQL", None))
+                steps.append(("Stopping MySQL", None, module))
             else:
                 steps.append((f"Stopping {module.name}",
-                              [XAMPP_CMD, module.stop_cmd]))
+                              [XAMPP_CMD, module.stop_cmd], module))
         if steps:
             self._run_sequence(steps)
 
     def _set_busy(self, busy):
         self.busy = busy
+        if not busy:
+            for row in self.rows.values():
+                row.clear_busy()
         self._refresh()
 
-    def _run_async(self, label, worker):
+    def _mark_busy(self, module, text):
+        row = self.rows.get(module.key)
+        if row is not None:
+            row.set_busy(text)
+
+    def _run_async(self, label, worker, module=None):
         if self.busy:
             return
         self._set_busy(True)
+        if module is not None:
+            busy_text = ("Starting\u2026" if label.startswith("Starting")
+                         else "Stopping\u2026")
+            self._mark_busy(module, busy_text)
         self._log(f"{label}\u2026")
 
         def run():
@@ -1347,8 +1605,12 @@ class Panel(Gtk.ApplicationWindow):
 
         def run():
             results = []
-            for label, argv in steps:
+            for label, argv, module in steps:
                 GLib.idle_add(self._log, f"{label}\u2026")
+                GLib.idle_add(
+                    self._mark_busy, module,
+                    "Starting\u2026" if label.startswith("Starting")
+                    else "Stopping\u2026")
                 if argv is None:
                     ok, output = self._stop_mysql()
                 else:
@@ -1391,6 +1653,8 @@ class Panel(Gtk.ApplicationWindow):
 
     def _refresh(self, initial=False):
         running_count = 0
+        oldest_uptime = None
+        self._syncing = True
         for key, row in self.rows.items():
             running, pids = self._status(row.module)
             if running:
@@ -1403,37 +1667,71 @@ class Panel(Gtk.ApplicationWindow):
                 dot_ctx.add_class("running")
                 name_ctx.add_class("running")
                 status_ctx.add_class("running")
-                row.status.set_text("Running")
+                if not row.busy:
+                    row.status.set_text("Running")
                 if pids:
-                    row.pid.set_text(str(primary_pid(pids)))
+                    row.pid.set_text(f"PID {primary_pid(pids)}")
                     row.pid.set_tooltip_text(
                         "Processes: " + ", ".join(str(pid) for pid in pids))
+                    seconds = [pid_uptime(pid) for pid in pids]
+                    seconds = [value for value in seconds
+                               if value is not None]
+                    if seconds:
+                        longest = max(seconds)
+                        oldest_uptime = max(oldest_uptime or 0, longest)
+                        text = "up " + human_duration(longest)
+                        if row.uptime.get_text() != text:
+                            row.uptime.set_text(text)
+                    elif row.uptime.get_text():
+                        row.uptime.set_text("")
                 else:
-                    row.pid.set_text("\u2014")
+                    row.pid.set_text("")
                     row.pid.set_tooltip_text(None)
+                    row.uptime.set_text("")
             else:
                 dot_ctx.remove_class("running")
                 name_ctx.remove_class("running")
                 status_ctx.remove_class("running")
-                row.status.set_text("Stopped")
-                row.pid.set_text("\u2014")
+                if not row.busy:
+                    row.status.set_text("Stopped")
+                row.pid.set_text("")
                 row.pid.set_tooltip_text(None)
+                row.uptime.set_text("")
 
-            row.start_btn.set_sensitive(not running and not self.busy)
-            row.stop_btn.set_sensitive(running and not self.busy)
-            row.admin_btn.set_sensitive(
-                running and row.module.admin is not None)
+            row.chip.set_sensitive(running)
+            row.switch.set_sensitive(not self.busy and not row.busy)
+            if not row.busy and row.switch.get_active() != running:
+                row.switch.set_active(running)
 
             changed = self.previous.get(key) != running
             if changed and not initial and key in self.previous:
+                row.flash(running)
                 if running:
                     self._log(f"{row.module.name} started.", "ok")
                 else:
                     self._log(f"{row.module.name} stopped.", "err")
             self.previous[key] = running
+        self._syncing = False
 
         total = len(self.rows)
-        self.pill.set_text(f"{running_count} of {total} running")
+        if running_count == total:
+            text = "All services running"
+        elif running_count == 0:
+            text = "All services stopped"
+        else:
+            text = f"{running_count} of {total} running"
+        if running_count and oldest_uptime:
+            text += "  \u00b7  up " + human_duration(oldest_uptime)
+        if self.state_label.get_text() != text:
+            self.state_label.set_text(text)
+        dot_ctx = self.state_dot.get_style_context()
+        dot_ctx.remove_class("running")
+        dot_ctx.remove_class("partial")
+        if running_count == total:
+            dot_ctx.add_class("running")
+        elif running_count:
+            dot_ctx.add_class("partial")
+
         self.start_all_btn.set_sensitive(
             not self.busy and running_count < total)
         self.stop_all_btn.set_sensitive(
@@ -1448,7 +1746,7 @@ class Panel(Gtk.ApplicationWindow):
                     f"  {row.module.name}: "
                     f"{'running' if running else 'stopped'}",
                     "ok" if running else "info")
-            self._log("Use Start / Stop to manage the services.")
+            self._log("Flip a switch to start or stop a service.")
 
     # -- opening things ----------------------------------------------------
 
@@ -1495,6 +1793,16 @@ class Panel(Gtk.ApplicationWindow):
             self._log("Apache is not running \u2014 start it first.", "err")
             return
         self._open_web(module.admin)
+
+    def _open_chip(self, module):
+        if module.admin:
+            self._admin(module)
+            return
+        if not self._status(module)[0]:
+            self._log(f"{module.name} is not running.", "err")
+            return
+        open_url("ftp://localhost/")
+        self._log("Opened ftp://localhost/")
 
     def _open_config(self, module):
         if module.config:
@@ -1639,6 +1947,15 @@ class Panel(Gtk.ApplicationWindow):
 
     def _clear_log(self):
         self.logbuf.set_text("")
+
+    def _copy_log(self):
+        start = self.logbuf.get_start_iter()
+        end = self.logbuf.get_end_iter()
+        text = self.logbuf.get_text(start, end, True)
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clipboard.set_text(text, -1)
+        clipboard.store()
+        self._log("Console copied to clipboard.")
 
     def _apply_css(self):
         settings = Gtk.Settings.get_default()
