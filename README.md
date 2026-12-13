@@ -76,7 +76,7 @@ xampp-control-panel
 ### From a downloaded archive
 
 ```sh
-tar -xzf xampp-control-panel-1.3.0.tar.gz
+tar -xzf xampp-control-panel-1.3.1.tar.gz
 cd xampp-control-panel
 chmod +x install.sh packaging/*.sh   # not needed after a git clone
 ./install.sh
@@ -153,6 +153,14 @@ versions installed. The panel's **Explorer** button does the same job.
 The editor is chosen from the `editor` setting in
 `~/.config/xampp-control-panel/settings.ini` (for example `code` or `kate`),
 falling back to `$EDITOR`, then common editors and finally `xdg-open`.
+
+The greeting uses the `nickname` setting from the same file. It defaults to
+`coder`; set it to your name, `programmer` or anything else:
+
+```ini
+[general]
+nickname = programmer
+```
 
 ## Why the panel does not rely on `xampp status`
 

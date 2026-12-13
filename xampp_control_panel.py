@@ -31,7 +31,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -102,10 +102,10 @@ def greeting_text():
         part = "Good afternoon"
     else:
         part = "Good evening"
-    name = (os.environ.get("USER") or os.environ.get("LOGNAME") or "").strip()
-    if name and name.lower() != "root":
-        return f"{part}, {name.capitalize()}"
-    return part
+    name = setting("general", "nickname", "").strip()
+    if not name:
+        name = "coder"
+    return f"{part}, {name}"
 
 
 def pid_uptime(pid):

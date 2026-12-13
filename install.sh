@@ -82,6 +82,27 @@ install -m 0755 "$HERE/xampp_control_panel.py" \
 install -m 0644 "$HERE/assets/xampp.svg" "$APP_DIR/xampp.svg"
 install -m 0644 "$HERE/assets/xampp.svg" \
     "$ICON_DIR/xampp-control-panel.svg"
+
+# Also ship PNG sizes: some launchers and taskbars do not load SVG icons
+# from the hicolor theme, even though the scalable one exists.
+python3 - "$HERE/assets/xampp.svg" "$DATA_HOME/icons/hicolor" <<'PY' || true
+import os
+import sys
+
+import gi
+
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf
+
+source, root = sys.argv[1], sys.argv[2]
+for size in (16, 24, 32, 48, 64, 128, 256):
+    directory = os.path.join(root, f"{size}x{size}", "apps")
+    os.makedirs(directory, exist_ok=True)
+    pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+        source, size, size, True)
+    pixbuf.savev(
+        os.path.join(directory, "xampp-control-panel.png"), "png", [], [])
+PY
 install -m 0755 "$HERE/packaging/askpass.sh" "$APP_DIR/askpass.sh"
 install -m 0755 "$HERE/packaging/xampp-mysql.sh" "$BIN_DIR/xampp-mysql"
 install -m 0755 "$HERE/update.sh" "$APP_DIR/update.sh"
