@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import configparser
 import glob
+import math
 import os
 import re
 import shlex
@@ -26,14 +27,17 @@ import time
 import warnings
 from dataclasses import dataclass
 
+import cairo
 import gi
 
+gi.require_version("Atk", "1.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
-from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
+gi.require_version("Pango", "1.0")
+from gi.repository import Atk, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango
 
-__version__ = "1.3.2"
+__version__ = "1.4.0"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -600,31 +604,40 @@ def module_log_paths(module):
 # ---------------------------------------------------------------------------
 
 PALETTES = {
+    # Values converted from the design's OKLCH palette to sRGB.
     "light": {
         "bg": "#f1f5fa", "panel": "#fcfeff", "panel2": "#ecf1f7",
         "ink": "#172232", "ink2": "#4e5969",
         "line": "rgba(23, 34, 50, 0.13)", "line_strong": "rgba(23, 34, 50, 0.26)",
         "accent": "#085dc7", "accent_hover": "#0a52ac",
-        "accent_soft": "#e6eefb", "on_accent": "#ffffff",
+        "accent_soft": "rgba(8, 93, 199, 0.10)", "on_accent": "#fafcff",
         "ok": "#006b39", "bad": "#b32322",
-        "switch_off": "#e8edf3", "slider_off": "#4e5969",
+        "switch_off": "#ecf1f7", "slider_off": "#4e5969",
         "con_bg": "#121d2d", "con_ink": "#e0e5ed",
         "con_dim": "#99a6b8", "con_ok": "#6ad895", "con_bad": "#ff958a",
         "flash_ok": "#e2f2e9", "flash_err": "#fbe7e5",
         "row_hover": "#f5f8fc",
+        "inset": "inset 0 1px 0 rgba(255, 255, 255, 0.6)",
+        "shadow": ("0 1px 1px rgba(23, 34, 50, 0.05), "
+                   "0 2px 5px rgba(23, 34, 50, 0.05), "
+                   "0 10px 24px rgba(23, 34, 50, 0.12)"),
     },
     "dark": {
         "bg": "#0e141d", "panel": "#19212c", "panel2": "#232d3c",
         "ink": "#e7ebf2", "ink2": "#abb5c5",
         "line": "rgba(231, 235, 242, 0.11)", "line_strong": "rgba(231, 235, 242, 0.22)",
         "accent": "#76acfc", "accent_hover": "#8fbcfd",
-        "accent_soft": "#1d2a3c", "on_accent": "#0e141d",
+        "accent_soft": "rgba(118, 172, 252, 0.14)", "on_accent": "#0a1628",
         "ok": "#6cd092", "bad": "#ff958a",
         "switch_off": "#232d3c", "slider_off": "#abb5c5",
         "con_bg": "#060b14", "con_ink": "#e0e5ed",
-        "con_dim": "#8b97a8", "con_ok": "#6cd092", "con_bad": "#ff958a",
+        "con_dim": "#99a6b8", "con_ok": "#6ad895", "con_bad": "#ff958a",
         "flash_ok": "#1b3327", "flash_err": "#3a2222",
         "row_hover": "#1f2834",
+        "inset": "inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+        "shadow": ("0 1px 1px rgba(4, 10, 20, 0.35), "
+                   "0 2px 5px rgba(4, 10, 20, 0.25), "
+                   "0 12px 28px rgba(4, 10, 20, 0.55)"),
     },
 }
 
@@ -662,7 +675,7 @@ headerbar button.winbtn {
     min-height: 30px;
     padding: 0;
     margin: 0 1px;
-    border-radius: 4px;
+    border-radius: 6px;
     color: $ink;
     font-size: 10pt;
 }
@@ -675,16 +688,17 @@ viewport, scrolledwindow, scrolledwindow viewport {
     background-color: transparent;
 }
 
+/* Panels use the design's translucent hairline and layered shadow. */
 frame.panel, box.panel {
     background-color: $panel;
     border: 1px solid $line;
-    border-radius: 16px;
-    box-shadow: 0 2px 6px rgba(23, 34, 50, 0.06);
+    border-radius: 18px;
+    box-shadow: $shadow, $inset;
 }
 frame.panel > border { border: none; }
 box.panel.tools {
     padding: 6px;
-    border-radius: 14px;
+    border-radius: 16px;
 }
 
 /* -- typography --------------------------------------------------------- */
@@ -692,26 +706,27 @@ box.panel.tools {
 label.greeting {
     font-size: 9.5pt;
     color: $ink2;
+    margin-bottom: 1px;
 }
 label.page-title {
-    font-size: 17pt;
+    font-size: 16.5pt;
     font-weight: 600;
     color: $ink;
 }
 label.summary {
-    font-size: 10pt;
+    font-size: 9.75pt;
     color: $ink2;
 }
 label.summary-strong {
-    font-size: 10pt;
+    font-size: 9.75pt;
     font-weight: 600;
     color: $ink;
 }
 label.summary-up {
-    font-size: 10pt;
+    font-size: 9.75pt;
     color: $ink2;
     font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
-    margin-left: 8px;
+    margin-left: 6px;
 }
 label.h2 {
     font-size: 11.25pt;
@@ -724,7 +739,7 @@ label.k {
 }
 label.v {
     font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
-    font-size: 9.5pt;
+    font-size: 9.75pt;
     font-weight: 500;
     color: $ink;
 }
@@ -738,12 +753,12 @@ box.foot {
     padding-top: 10px;
 }
 label.svc-name {
-    font-size: 13pt;
+    font-size: 12.75pt;
     font-weight: 600;
     color: $ink;
 }
 label.svc-state {
-    font-size: 9.5pt;
+    font-size: 9.75pt;
     font-weight: 500;
     color: $ink2;
 }
@@ -770,42 +785,51 @@ button.btn {
     background-image: none;
     background-color: $panel;
     border: 1px solid $line_strong;
-    border-radius: 9px;
+    border-radius: 10px;
     min-height: 36px;
     padding: 0 15px;
     color: $ink;
     font-weight: 500;
-    box-shadow: none;
+    box-shadow: $inset;
     text-shadow: none;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    transition: background-color 150ms ease, border-color 150ms ease;
 }
 button.btn:hover { background-color: $panel2; }
 button.btn:active { background-color: $panel2; }
 button.btn.primary {
     background-color: $accent;
-    border-color: $accent;
+    border-color: transparent;
     color: $on_accent;
     font-weight: 600;
+    box-shadow: 0 1px 2px rgba(23, 34, 50, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
-button.btn.primary:hover { background-color: $accent_hover; border-color: $accent_hover; }
+button.btn.primary:hover { background-color: $accent_hover; border-color: transparent; }
 button.btn:disabled {
     background-color: $panel2;
     border-color: $line;
     color: $ink2;
+    box-shadow: none;
+    opacity: 0.55;
 }
+button.btn:disabled:hover { background-color: $panel2; }
 button.btn.sm {
-    min-height: 30px;
+    min-height: 32px;
     padding: 0 12px;
     font-size: 9.75pt;
 }
+button.btn.sm.trail { padding-right: 10px; }
 button.btn.icon {
     min-width: 36px;
     min-height: 36px;
     padding: 0;
     font-size: 12pt;
 }
+button.btn.sm.icon {
+    min-width: 32px;
+    min-height: 32px;
+}
 button.btn.lg {
-    min-height: 38px;
+    min-height: 40px;
     padding: 0 22px;
     font-size: 11.25pt;
 }
@@ -813,22 +837,25 @@ button.btn.ghost {
     background-color: transparent;
     border-color: transparent;
     color: $accent;
-    padding: 0 8px;
-    min-height: 30px;
+    padding: 0 12px;
+    min-height: 32px;
     font-size: 9.75pt;
+    box-shadow: none;
 }
 button.btn.ghost:hover { background-color: $accent_soft; }
+button.btn.ghost.quiet { color: $ink2; }
+button.btn.ghost.quiet:hover { background-color: $panel2; color: $ink; }
 
 button.tool {
     background-color: transparent;
     background-image: none;
     border: none;
-    border-radius: 8px;
+    border-radius: 10px;
     min-height: 46px;
-    padding: 0 13px;
+    padding: 0 10px;
     color: $ink;
     box-shadow: none;
-    transition: background-color 140ms ease;
+    transition: background-color 150ms ease;
 }
 button.tool:hover { background-color: $panel2; }
 button.tool:active { background-color: $line; }
@@ -838,14 +865,18 @@ label.tool { font-size: 10.5pt; }
 button.footlink {
     background-color: transparent;
     background-image: none;
-    border-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
     color: $accent;
-    min-height: 28px;
-    padding: 0 8px;
+    min-height: 32px;
+    padding: 0 12px;
     font-size: 9.75pt;
-    transition: background-color 140ms ease;
+    box-shadow: none;
+    transition: background-color 150ms ease;
 }
 button.footlink:hover { background-color: $accent_soft; }
+button.footlink.quiet { color: $ink2; }
+button.footlink.quiet:hover { background-color: $panel2; color: $ink; }
 
 /* -- services ----------------------------------------------------------- */
 
@@ -858,30 +889,6 @@ eventbox.svcrow:hover { background-color: $row_hover; }
 eventbox.svcrow.flash-ok { background-color: $flash_ok; }
 eventbox.svcrow.flash-err { background-color: $flash_err; }
 
-switch {
-    background-color: $switch_off;
-    border: 1px solid $line_strong;
-    border-radius: 13px;
-    min-width: 46px;
-    min-height: 26px;
-    transition: background-color 180ms ease, border-color 180ms ease;
-}
-switch:checked {
-    background-color: $accent;
-    border-color: $accent;
-}
-switch slider {
-    background-color: $slider_off;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    min-width: 18px;
-    min-height: 18px;
-    margin: 2px;
-}
-switch:checked slider {
-    background-color: $on_accent;
-}
-
 /* -- console ------------------------------------------------------------ */
 
 textview.console, textview.console text {
@@ -893,13 +900,29 @@ textview.console, textview.console text {
 scrolledwindow.console-scroll {
     background-color: $con_bg;
     border: 1px solid $line;
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+box.console-empty {
+    background-color: $con_bg;
+    border: 1px solid $line;
+    border-radius: 16px;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+label.empty-title {
+    font-size: 11.25pt;
+    font-weight: 600;
+    color: $con_ink;
+}
+label.empty-sub {
+    font-size: 9.75pt;
+    color: $con_dim;
 }
 frame.peekbar, eventbox.peekbar {
     background-color: $con_bg;
     border: 1px solid $line;
-    border-radius: 10px;
+    border-radius: 16px;
+    min-height: 40px;
 }
 label.peek {
     font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
@@ -923,16 +946,20 @@ popover.background, popover {
 popover > contents {
     background-color: $panel;
     border: 1px solid $line_strong;
-    border-radius: 10px;
-    padding: 4px;
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: $shadow;
 }
 button.menu-item {
     background-color: transparent;
     border-color: transparent;
+    border-radius: 6px;
     color: $ink;
-    padding: 7px 12px;
-    min-height: 30px;
+    padding: 0 12px;
+    min-height: 38px;
+    font-size: 10.5pt;
     font-weight: 400;
+    box-shadow: none;
 }
 button.menu-item:hover {
     background-color: $accent_soft;
@@ -950,13 +977,226 @@ def build_css(theme="light"):
 
 
 # ---------------------------------------------------------------------------
+# widgets
+# ---------------------------------------------------------------------------
+
+def _css_rgba(value, alpha=None):
+    """Turn one of the palette's CSS colours into a cairo-friendly tuple."""
+    text = value.strip()
+    if text.startswith("#"):
+        text = text.lstrip("#")
+        if len(text) == 3:
+            text = "".join(char * 2 for char in text)
+        red, green, blue = (int(text[i:i + 2], 16) / 255
+                            for i in (0, 2, 4))
+        return red, green, blue, 1.0 if alpha is None else alpha
+    match = re.match(r"rgba?\(([^)]+)\)", text)
+    if match:
+        parts = [part.strip() for part in match.group(1).split(",")]
+        red, green, blue = (float(part) / 255 for part in parts[:3])
+        value_alpha = float(parts[3]) if len(parts) > 3 else 1.0
+        return red, green, blue, value_alpha if alpha is None else alpha
+    return 0.0, 0.0, 0.0, 1.0
+
+
+def _rounded(ctx, x, y, width, height, radius):
+    radius = min(radius, width / 2, height / 2)
+    ctx.new_sub_path()
+    ctx.arc(x + width - radius, y + radius, radius, -math.pi / 2, 0)
+    ctx.arc(x + width - radius, y + height - radius, radius, 0, math.pi / 2)
+    ctx.arc(x + radius, y + height - radius, radius, math.pi / 2, math.pi)
+    ctx.arc(x + radius, y + radius, radius, math.pi, 3 * math.pi / 2)
+    ctx.close_path()
+
+
+class ToggleSwitch(Gtk.DrawingArea):
+    """The design's 48x28 switch, drawn directly so it matches pixel for pixel."""
+
+    __gsignals__ = {
+        "state-set": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_BOOLEAN,
+                      (GObject.TYPE_BOOLEAN,)),
+    }
+
+    WIDTH = 48
+    HEIGHT = 28
+    KNOB = 20
+    TRAVEL = 20
+
+    def __init__(self, theme="light"):
+        super().__init__()
+        self.theme = theme
+        self.active = False
+        self._offset = 0.0
+        self._hover = False
+        self._animation = None
+        self._focus = False
+        self.set_size_request(self.WIDTH, self.HEIGHT)
+        self.set_valign(Gtk.Align.CENTER)
+        self.set_can_focus(True)
+        self.add_events(
+            Gdk.EventMask.BUTTON_PRESS_MASK
+            | Gdk.EventMask.ENTER_NOTIFY_MASK
+            | Gdk.EventMask.LEAVE_NOTIFY_MASK
+            | Gdk.EventMask.KEY_PRESS_MASK
+            | Gdk.EventMask.FOCUS_CHANGE_MASK)
+        self.connect("draw", self._draw)
+        self.connect("button-press-event", self._clicked)
+        self.connect("key-press-event", self._key)
+        self.connect("enter-notify-event", self._enter)
+        self.connect("leave-notify-event", self._leave)
+        self.connect("focus-in-event", self._focus_in)
+        self.connect("focus-out-event", self._focus_out)
+        self.get_accessible().set_role(Atk.Role.TOGGLE_BUTTON)
+
+    def get_active(self):
+        return self.active
+
+    def set_active(self, active, animate=False):
+        active = bool(active)
+        if active == self.active and animate:
+            return
+        target = 1.0 if active else 0.0
+        self.active = active
+        if animate and self.get_realized():
+            self._animate_to(target)
+        else:
+            self._stop_animation()
+            self._offset = target
+            self.queue_draw()
+        self.get_accessible().notify_state_change(
+            Atk.StateType.CHECKED, active)
+
+    def set_theme(self, theme):
+        self.theme = theme
+        self.queue_draw()
+
+    def set_sensitive(self, sensitive):
+        super().set_sensitive(sensitive)
+        self.set_opacity(1.0 if sensitive else 0.7)
+
+    def _animate_to(self, target):
+        self._stop_animation()
+        start = self._offset
+        started = time.monotonic()
+        duration = 0.20
+
+        def step():
+            elapsed = min(1.0, (time.monotonic() - started) / duration)
+            eased = elapsed * elapsed * (3 - 2 * elapsed)
+            self._offset = start + (target - start) * eased
+            self.queue_draw()
+            if elapsed >= 1.0:
+                self._animation = None
+                return False
+            return True
+
+        self._animation = GLib.timeout_add(16, step)
+
+    def _stop_animation(self):
+        if self._animation is not None:
+            GLib.source_remove(self._animation)
+            self._animation = None
+
+    def _toggle(self):
+        target = not self.active
+        previous = self.active
+        # state-set handlers read get_active(), so move the widget first and
+        # put it back if a handler vetoes the change.
+        self.set_active(target, animate=True)
+        if self.emit("state-set", target):
+            self.set_active(previous, animate=True)
+
+    def _clicked(self, _widget, event):
+        if event.button != 1 or not self.get_sensitive():
+            return False
+        self.grab_focus()
+        self._toggle()
+        return True
+
+    def _key(self, _widget, event):
+        if event.keyval in (Gdk.KEY_space, Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            self._toggle()
+            return True
+        return False
+
+    def _enter(self, *_args):
+        self._hover = True
+        self.queue_draw()
+        return False
+
+    def _leave(self, *_args):
+        self._hover = False
+        self.queue_draw()
+        return False
+
+    def _focus_in(self, *_args):
+        self._focus = True
+        self.queue_draw()
+        return False
+
+    def _focus_out(self, *_args):
+        self._focus = False
+        self.queue_draw()
+        return False
+
+    def _draw(self, _widget, ctx):
+        palette = PALETTES[self.theme]
+        width = self.get_allocated_width()
+        height = self.get_allocated_height()
+        radius = height / 2
+
+        # Track.
+        if self.active:
+            ctx.set_source_rgba(*_css_rgba(palette["accent"]))
+        else:
+            ctx.set_source_rgba(*_css_rgba(
+                palette["row_hover"] if self._hover else palette["panel2"]))
+        _rounded(ctx, 0.5, 0.5, width - 1, height - 1, radius - 0.5)
+        ctx.fill_preserve()
+        if not self.active:
+            ctx.set_source_rgba(*_css_rgba(palette["line_strong"]))
+            ctx.set_line_width(1)
+            ctx.stroke()
+        else:
+            ctx.new_path()
+
+        # Knob.
+        knob_x = 3 + self.KNOB / 2 + self.TRAVEL * self._offset
+        knob_y = height / 2
+        ctx.set_source_rgba(0, 0, 0, 0.18)
+        ctx.arc(knob_x, knob_y + 0.6, self.KNOB / 2, 0, 2 * math.pi)
+        ctx.fill()
+        colour = palette["on_accent"] if self.active else palette["slider_off"]
+        ctx.set_source_rgba(*_css_rgba(colour))
+        ctx.arc(knob_x, knob_y, self.KNOB / 2, 0, 2 * math.pi)
+        ctx.fill()
+
+        # The design's :focus-visible ring.
+        if self._focus:
+            ctx.set_source_rgba(*_css_rgba(palette["accent"], 0.55))
+            ctx.set_line_width(2)
+            _rounded(ctx, 1.5, 1.5, width - 3, height - 3, radius - 1.5)
+            ctx.stroke()
+        return False
+
+
+# ---------------------------------------------------------------------------
 # rows
 # ---------------------------------------------------------------------------
+
+def layout_mode_for_width(width):
+    """Pick the design's service-row layout for a window width."""
+    if width < 620:
+        return "stacked"
+    if width < 1000:
+        return "medium"
+    return "wide"
+
 
 class ModuleRow:
     """One service row: name and state, live values, actions and a switch."""
 
-    def __init__(self, module, theme="light"):
+    def __init__(self, module, theme="light", initial_mode="medium"):
         self.module = module
         self.theme = theme
         self.running = False
@@ -989,16 +1229,16 @@ class ModuleRow:
         statebox.pack_start(self.badge, False, False, 0)
         statebox.pack_start(self.state, False, False, 0)
 
-        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
         names.set_valign(Gtk.Align.CENTER)
         names.pack_start(self.name, False, False, 0)
         names.pack_start(statebox, False, False, 0)
 
-        self.ports, self.ports_kv = self._kv("Ports")
-        self.uptime, self.uptime_kv = self._kv("Uptime")
-        self.pid, self.pid_kv = self._kv("PID")
+        self.ports, self.ports_kv = self._kv("Ports", 88)
+        self.uptime, self.uptime_kv = self._kv("Uptime", 72)
+        self.pid, self.pid_kv = self._kv("PID", 64)
 
-        meta = Gtk.Box(spacing=18)
+        meta = Gtk.Box(spacing=16)
         meta.set_valign(Gtk.Align.CENTER)
         meta.pack_start(self.ports_kv, False, False, 0)
         meta.pack_start(self.uptime_kv, False, False, 0)
@@ -1031,41 +1271,127 @@ class ModuleRow:
             f"Edit {module.name} configuration")
         self.logs_btn.set_tooltip_text(f"Open {module.name} logs")
 
-        actions = Gtk.Box(spacing=2)
+        actions = Gtk.Box(spacing=6)
         actions.set_valign(Gtk.Align.CENTER)
         actions.pack_start(self.admin_btn, False, False, 0)
         actions.pack_start(self.config_btn, False, False, 0)
         actions.pack_start(self.logs_btn, False, False, 0)
 
-        self.switch = Gtk.Switch()
-        self.switch.set_valign(Gtk.Align.CENTER)
+        self.switch = ToggleSwitch(theme)
         self.switch.set_tooltip_text(f"Start or stop {module.name}")
+        self.switch.get_accessible().set_name(f"{module.name} service")
 
-        inner = Gtk.Box(spacing=14)
-        inner.set_margin_top(14)
-        inner.set_margin_bottom(14)
-        inner.set_margin_start(26)
-        inner.set_margin_end(22)
-        inner.pack_start(names, True, True, 0)
-        inner.pack_start(meta, False, False, 0)
-        inner.pack_start(actions, False, False, 0)
-        inner.pack_start(self.switch, False, False, 0)
+        # A grid so the row can follow the design's container queries: one
+        # line on a wide panel, actions dropping below the name on narrow ones.
+        self.grid = Gtk.Grid()
+        self.grid.set_margin_top(14)
+        self.grid.set_margin_bottom(14)
+        self.grid.set_margin_start(26)
+        self.grid.set_margin_end(26)
+        self.grid.set_hexpand(True)
+        names.set_hexpand(True)
+        meta.set_hexpand(False)
+        actions.set_hexpand(False)
+        self._row_widgets = (names, meta, actions, self.switch)
+        self.names = names
+        self.meta = meta
+        self.actions = actions
+        self._layout_mode = None
+        self._pending_layout = False
 
         self.box = Gtk.EventBox()
         self.box.get_style_context().add_class("svcrow")
         self.box.set_visible_window(True)
-        self.box.add(inner)
+        self.box.add(self.grid)
+        self._apply_mode(initial_mode)
+        self.box.connect("size-allocate", self._on_size)
 
         self._flash_source = None
 
+    def _window_mode(self):
+        """The design's three row layouts, keyed off the window width.
+
+        The row itself is never used as the breakpoint: switching layouts
+        changes the panel height, which can reveal a scrollbar and shrink the
+        row again, making the two layouts fight each other.
+        """
+        toplevel = self.box.get_toplevel() if hasattr(self, "box") else None
+        width = toplevel.get_allocated_width() if toplevel is not None else 0
+        if width <= 0:
+            return self._layout_mode or "medium"
+        return layout_mode_for_width(width)
+
+    def _apply_mode(self, mode):
+        if mode == self._layout_mode:
+            return
+        for widget in self._row_widgets:
+            if widget.get_parent() is self.grid:
+                self.grid.remove(widget)
+        if mode == "wide":
+            self.grid.set_margin_top(14)
+            self.grid.set_margin_bottom(14)
+            self.grid.set_margin_start(26)
+            self.grid.set_margin_end(26)
+            self.grid.set_column_spacing(28)
+            self.grid.set_row_spacing(0)
+            self.grid.attach(self.names, 0, 0, 1, 1)
+            self.grid.attach(self.meta, 1, 0, 1, 1)
+            self.grid.attach(self.actions, 2, 0, 1, 1)
+            self.grid.attach(self.switch, 3, 0, 1, 1)
+        elif mode == "medium":
+            self.grid.set_margin_top(18)
+            self.grid.set_margin_bottom(18)
+            self.grid.set_margin_start(26)
+            self.grid.set_margin_end(26)
+            self.grid.set_column_spacing(28)
+            self.grid.set_row_spacing(12)
+            self.grid.attach(self.names, 0, 0, 1, 1)
+            self.grid.attach(self.meta, 1, 0, 1, 1)
+            self.grid.attach(self.switch, 2, 0, 1, 1)
+            self.grid.attach(self.actions, 0, 1, 3, 1)
+        else:
+            self.grid.set_margin_top(18)
+            self.grid.set_margin_bottom(18)
+            self.grid.set_margin_start(22)
+            self.grid.set_margin_end(22)
+            self.grid.set_column_spacing(16)
+            self.grid.set_row_spacing(12)
+            self.grid.attach(self.names, 0, 0, 1, 1)
+            self.grid.attach(self.switch, 1, 0, 1, 1)
+            self.grid.attach(self.meta, 0, 1, 2, 1)
+            self.grid.attach(self.actions, 0, 2, 2, 1)
+        self.grid.show_all()
+        self._layout_mode = mode
+        self.grid.queue_resize()
+        self.box.queue_resize()
+
+    def _on_size(self, _widget, _allocation):
+        mode = self._window_mode()
+        if mode == self._layout_mode or self._pending_layout:
+            return False
+        self._pending_layout = True
+        GLib.timeout_add(60, self._relayout, mode)
+        return False
+
+    def _relayout(self, mode):
+        self._pending_layout = False
+        self._apply_mode(mode)
+        # An EventBox inside a scrolled window does not always pass a queued
+        # resize up to the window, so ask the toplevel for a fresh allocation.
+        toplevel = self.box.get_toplevel()
+        if toplevel is not None:
+            toplevel.queue_resize()
+            toplevel.check_resize()
+        return False
+
     @staticmethod
-    def _kv(title):
+    def _kv(title, width):
         key = Gtk.Label(label=title, xalign=1)
         key.get_style_context().add_class("k")
         value = Gtk.Label(label="\u2014", xalign=1)
         value.get_style_context().add_class("v")
-        value.set_width_chars(6)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        box.set_size_request(width, -1)
         box.pack_start(key, False, False, 0)
         box.pack_start(value, False, False, 0)
         return value, box
@@ -1110,6 +1436,7 @@ class ModuleRow:
 
     def set_theme(self, theme):
         self.theme = theme
+        self.switch.set_theme(theme)
         self._set_glyph()
         pixbuf = asset_icon("external", theme, 14)
         if pixbuf is not None:
@@ -1182,6 +1509,8 @@ class Panel(Gtk.ApplicationWindow):
         self.tool_icons = []
         self.state_running = False
         self._page_margin = 44
+        self._initial_row_mode = layout_mode_for_width(
+            int_setting("window", "width", DEFAULT_WIDTH))
 
         if os.path.exists(ICON_PATH):
             try:
@@ -1214,7 +1543,7 @@ class Panel(Gtk.ApplicationWindow):
         content.get_style_context().add_class("page")
         content.set_margin_start(self._page_margin)
         content.set_margin_end(self._page_margin)
-        content.set_margin_top(20)
+        content.set_margin_top(28)
         content.set_margin_bottom(0)
         self.page = content
         content.pack_start(self._build_header(), False, False, 0)
@@ -1282,11 +1611,16 @@ class Panel(Gtk.ApplicationWindow):
         actions.set_valign(Gtk.Align.CENTER)
 
         self.theme_btn = Gtk.Button()
-        self.theme_image = Gtk.Image()
-        pixbuf = asset_icon("moon", self.theme, 18)
-        if pixbuf is not None:
-            self.theme_image.set_from_pixbuf(pixbuf)
-        self.theme_btn.set_image(self.theme_image)
+        self.theme_moon = Gtk.Image()
+        self.theme_sun = Gtk.Image()
+        self.theme_stack = Gtk.Stack()
+        self.theme_stack.set_transition_type(
+            Gtk.StackTransitionType.CROSSFADE)
+        self.theme_stack.set_transition_duration(260)
+        self.theme_stack.add_named(self.theme_moon, "moon")
+        self.theme_stack.add_named(self.theme_sun, "sun")
+        self.theme_stack.set_valign(Gtk.Align.CENTER)
+        self.theme_btn.add(self.theme_stack)
         self.theme_btn.get_accessible().set_name("Toggle light or dark theme")
         self.theme_btn.get_style_context().add_class("btn")
         self.theme_btn.get_style_context().add_class("icon")
@@ -1443,7 +1777,7 @@ class Panel(Gtk.ApplicationWindow):
             pass
 
     def _build_modules(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
 
         head = Gtk.Box(spacing=8)
         heading = Gtk.Label(label="Services", xalign=0)
@@ -1455,7 +1789,7 @@ class Panel(Gtk.ApplicationWindow):
         panel.get_style_context().add_class("panel")
 
         for index, module in enumerate(MODULES):
-            row = ModuleRow(module, self.theme)
+            row = ModuleRow(module, self.theme, self._initial_row_mode)
             self.rows[module.key] = row
 
             if index:
@@ -1476,7 +1810,7 @@ class Panel(Gtk.ApplicationWindow):
         return wrapper
 
     def _build_tools(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
 
         head = Gtk.Box(spacing=8)
         heading = Gtk.Label(label="Tools", xalign=0)
@@ -1523,7 +1857,7 @@ class Panel(Gtk.ApplicationWindow):
         button.set_focus_on_click(False)
         button.set_tooltip_text(tip)
 
-        content = Gtk.Box(spacing=11)
+        content = Gtk.Box(spacing=9)
         content.set_valign(Gtk.Align.CENTER)
         content.set_halign(Gtk.Align.START)
         image = self._asset_image(icon, 20)
@@ -1544,7 +1878,7 @@ class Panel(Gtk.ApplicationWindow):
         return button
 
     def _build_console(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         wrapper.set_vexpand(True)
 
         head = Gtk.Box(spacing=6)
@@ -1565,7 +1899,7 @@ class Panel(Gtk.ApplicationWindow):
 
         self.collapse_btn = Gtk.Button()
         self.collapse_image = Gtk.Image()
-        pixbuf = asset_icon("chevron-down", self.theme, 14)
+        pixbuf = asset_icon("chevron-up", self.theme, 14)
         if pixbuf is not None:
             self.collapse_image.set_from_pixbuf(pixbuf)
         self.collapse_btn.set_image(self.collapse_image)
@@ -1575,14 +1909,25 @@ class Panel(Gtk.ApplicationWindow):
         self.collapse_btn.set_relief(Gtk.ReliefStyle.NONE)
         self.collapse_btn.set_focus_on_click(False)
         self.collapse_btn.set_tooltip_text("Hide console output")
+        self.collapse_btn.get_accessible().set_name("Hide console output")
         self.collapse_btn.connect("clicked", lambda *_: self._toggle_console())
 
         self.copy_btn = Gtk.Button()
         copy_box = Gtk.Box(spacing=7)
         copy_box.set_valign(Gtk.Align.CENTER)
-        copy_image = self._asset_image("copy", 14)
-        if copy_image is not None:
-            copy_box.pack_start(copy_image, False, False, 0)
+        self.copy_icon = Gtk.Stack()
+        self.copy_icon.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.copy_icon.set_transition_duration(220)
+        self.copy_plain = Gtk.Image()
+        self.copy_done = Gtk.Image()
+        self.copy_icon.add_named(self.copy_plain, "copy")
+        self.copy_icon.add_named(self.copy_done, "check")
+        for image, name in ((self.copy_plain, "copy"), (self.copy_done, "check")):
+            pixbuf = asset_icon(name, self.theme, 14)
+            if pixbuf is not None:
+                image.set_from_pixbuf(pixbuf)
+        self.copy_icon.set_visible_child_name("copy")
+        copy_box.pack_start(self.copy_icon, False, False, 0)
         self.copy_label = Gtk.Label(label="Copy")
         copy_box.pack_start(self.copy_label, False, False, 0)
         self.copy_btn.add(copy_box)
@@ -1591,6 +1936,7 @@ class Panel(Gtk.ApplicationWindow):
         self.copy_btn.set_relief(Gtk.ReliefStyle.NONE)
         self.copy_btn.set_focus_on_click(False)
         self.copy_btn.set_tooltip_text("Copy the console text")
+        self.copy_btn.get_accessible().set_name("Copy the console text")
         self.copy_btn.connect("clicked", lambda *_: self._copy_log())
 
         head.pack_end(self.collapse_btn, False, False, 0)
@@ -1601,64 +1947,151 @@ class Panel(Gtk.ApplicationWindow):
         self.logview.set_editable(False)
         self.logview.set_cursor_visible(False)
         self.logview.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        self.logview.set_left_margin(16)
-        self.logview.set_right_margin(16)
-        self.logview.set_top_margin(14)
-        self.logview.set_bottom_margin(14)
+        self.logview.set_left_margin(18)
+        self.logview.set_right_margin(18)
+        self.logview.set_top_margin(16)
+        self.logview.set_bottom_margin(16)
+        self.logview.set_pixels_above_lines(2)
+        self.logview.set_pixels_below_lines(2)
         self.logview.get_style_context().add_class("console")
         self.logbuf = self.logview.get_buffer()
         self.log_tags = {}
-        for name in ("ts", "ok", "err"):
+        for name in ("ts", "mod", "ok", "err", "stop"):
             self.log_tags[name] = self.logbuf.create_tag(name)
         self._style_log_tags()
-        self.logview.set_size_request(-1, 120)
+        self._last_log = None
 
         self.console_scroller = Gtk.ScrolledWindow()
         self.console_scroller.get_style_context().add_class("console-scroll")
         self.console_scroller.set_policy(
             Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-        self.console_scroller.set_vexpand(True)
-        self.console_scroller.set_size_request(-1, 178)
+        self.console_scroller.set_size_request(-1, 176)
         self.console_scroller.add(self.logview)
-        wrapper.pack_start(self.console_scroller, True, True, 0)
+
+        self.console_stack = Gtk.Stack()
+        self.console_stack.set_transition_type(
+            Gtk.StackTransitionType.CROSSFADE)
+        self.console_stack.set_transition_duration(200)
+        self.console_stack.set_vexpand(True)
+        self.console_stack.add_named(self.console_scroller, "log")
+        self.console_stack.add_named(self._build_console_empty(), "empty")
+        self.console_stack.set_visible_child_name("empty")
+
+        self.console_overlay = Gtk.Overlay()
+        self.console_overlay.add(self.console_stack)
+        self.mask_top = self._console_mask(top=True)
+        self.mask_bottom = self._console_mask(top=False)
+        self.console_overlay.add_overlay(self.mask_top)
+        self.console_overlay.add_overlay(self.mask_bottom)
+        wrapper.pack_start(self.console_overlay, True, True, 0)
 
         self.peekbar = Gtk.EventBox()
         self.peekbar.get_style_context().add_class("peekbar")
         self.peekbar.set_visible_window(True)
         peek = Gtk.Box(spacing=10)
-        peek.set_margin_start(16)
-        peek.set_margin_end(16)
-        peek.set_margin_top(10)
-        peek.set_margin_bottom(10)
+        peek.set_margin_start(18)
+        peek.set_margin_end(18)
+        peek.set_margin_top(9)
+        peek.set_margin_bottom(9)
         self.peek_time = Gtk.Label(label="", xalign=0)
         self.peek_time.get_style_context().add_class("peek")
         self.peek_time.get_style_context().add_class("peek-dim")
-        self.peek_text = Gtk.Label(label="No output yet", xalign=0)
-        self.peek_text.get_style_context().add_class("peek")
-        self.peek_text.set_ellipsize(3)
+        self.peek_head = Gtk.Label(label="No output yet", xalign=0)
+        self.peek_head.get_style_context().add_class("peek")
+        self.peek_head.set_ellipsize(Pango.EllipsizeMode.END)
+        self.peek_tail = Gtk.Label(label="", xalign=0)
+        self.peek_tail.get_style_context().add_class("peek")
+        tail = Gtk.Box(spacing=0)
+        tail.pack_start(self.peek_head, True, True, 0)
+        tail.pack_start(self.peek_tail, False, False, 0)
         peek.pack_start(self.peek_time, False, False, 0)
-        peek.pack_start(self.peek_text, True, True, 0)
+        peek.pack_start(tail, True, True, 0)
         self.peekbar.add(peek)
         self.peekbar.set_no_show_all(True)
         wrapper.pack_start(self.peekbar, False, False, 0)
 
         return wrapper
 
+    def _build_console_empty(self):
+        empty = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        empty.get_style_context().add_class("console-empty")
+        empty.set_vexpand(True)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        inner.set_valign(Gtk.Align.CENTER)
+        inner.set_halign(Gtk.Align.CENTER)
+        title = Gtk.Label(label="No output yet")
+        title.get_style_context().add_class("empty-title")
+        subtitle = Gtk.Label(
+            label="Start or stop a service and its messages appear here.")
+        subtitle.get_style_context().add_class("empty-sub")
+        inner.pack_start(title, False, False, 0)
+        inner.pack_start(subtitle, False, False, 0)
+        self.empty_start = Gtk.Button(label="Start all services")
+        self.empty_start.get_style_context().add_class("btn")
+        self.empty_start.get_style_context().add_class("primary")
+        self.empty_start.set_margin_top(12)
+        self.empty_start.set_halign(Gtk.Align.CENTER)
+        self.empty_start.set_focus_on_click(False)
+        self.empty_start.connect("clicked", lambda *_: self._start_all())
+        inner.pack_start(self.empty_start, False, False, 0)
+        empty.pack_start(inner, True, True, 0)
+        return empty
+
+    def _console_mask(self, top):
+        area = Gtk.DrawingArea()
+        area.set_size_request(-1, 14)
+        area.set_halign(Gtk.Align.FILL)
+        area.set_valign(Gtk.Align.START if top else Gtk.Align.END)
+        area.set_can_focus(False)
+        area.connect("draw", self._draw_console_mask, top)
+        return area
+
+    def _draw_console_mask(self, area, ctx, top):
+        width = area.get_allocated_width()
+        height = area.get_allocated_height()
+        base = _css_rgba(PALETTES[self.theme]["con_bg"])
+        if top:
+            gradient = cairo.LinearGradient(0, 0, 0, height)
+            gradient.add_color_stop_rgba(0, *base)
+            gradient.add_color_stop_rgba(1, base[0], base[1], base[2], 0)
+            offset = 0
+        else:
+            gradient = cairo.LinearGradient(0, 0, 0, height)
+            gradient.add_color_stop_rgba(0, base[0], base[1], base[2], 0)
+            gradient.add_color_stop_rgba(1, *base)
+            offset = -(height + 20)
+        ctx.save()
+        _rounded(ctx, 0, offset, width, height + 34, 16)
+        ctx.clip()
+        ctx.set_source(gradient)
+        ctx.paint()
+        ctx.restore()
+        return False
+
     def _build_footer(self):
         bar = Gtk.Box(spacing=6)
         bar.get_style_context().add_class("foot")
         bar.set_margin_top(0)
-        bar.set_margin_bottom(10)
+        bar.set_margin_bottom(16)
 
         version = Gtk.Label(label=f"Version {__version__}", xalign=0)
         version.get_style_context().add_class("version")
         bar.pack_start(version, False, False, 0)
 
-        quit_btn = Gtk.Button(label="Quit")
+        quit_btn = Gtk.Button()
+        quit_content = Gtk.Box(spacing=7)
+        quit_content.set_valign(Gtk.Align.CENTER)
+        quit_icon = self._asset_image("power", 14)
+        if quit_icon is not None:
+            quit_content.pack_start(quit_icon, False, False, 0)
+        quit_content.pack_start(Gtk.Label(label="Quit"), False, False, 0)
+        quit_btn.add(quit_content)
         quit_btn.get_style_context().add_class("footlink")
+        quit_btn.get_style_context().add_class("quiet")
         quit_btn.set_relief(Gtk.ReliefStyle.NONE)
         quit_btn.set_focus_on_click(False)
         quit_btn.set_tooltip_text("Close the control panel")
+        quit_btn.set_margin_start(8)
         quit_btn.connect("clicked", lambda *_: self.close())
 
         help_btn = Gtk.Button(label="Help")
@@ -1687,6 +2120,7 @@ class Panel(Gtk.ApplicationWindow):
             self._update_peek()
             self.console_scroller.hide()
             self.peekbar.show_all()
+            self.peekbar.show()
             self.collapse_btn.set_tooltip_text("Show console output")
             self.collapse_btn.get_accessible().set_name("Show console output")
         else:
@@ -1697,28 +2131,24 @@ class Panel(Gtk.ApplicationWindow):
         self._update_collapse_icon()
 
     def _update_peek(self):
-        text = self.logbuf.get_text(
-            self.logbuf.get_start_iter(), self.logbuf.get_end_iter(), True)
-        lines = text.rstrip("\n").splitlines()
-        if not lines:
+        if not self._last_log:
             self.peek_time.set_text("")
-            self.peek_text.set_text("No output yet")
+            self.peek_head.set_text("No output yet")
+            self.peek_tail.set_text("")
             return
-        last = lines[-1]
-        stamp = ""
-        if last.startswith("["):
-            end = last.find("]")
-            if end > 0:
-                stamp = last[1:end]
-                last = last[end + 1:].strip()
+        stamp, _module, text = self._last_log
+        text = text.strip()
         self.peek_time.set_text(stamp)
-        self.peek_text.set_text(last)
+        cut = len(text) - 10 if len(text) > 28 else len(text)
+        self.peek_head.set_text(text[:cut])
+        self.peek_tail.set_text(text[cut:])
 
     def _style_log_tags(self):
         if not hasattr(self, "log_tags"):
             return
         palette = PALETTES[self.theme]
-        self.log_tags["ts"].set_property("foreground", palette["con_dim"])
+        for name in ("ts", "mod", "stop"):
+            self.log_tags[name].set_property("foreground", palette["con_dim"])
         self.log_tags["ok"].set_property("foreground", palette["con_ok"])
         self.log_tags["err"].set_property("foreground", palette["con_bad"])
 
@@ -1735,10 +2165,16 @@ class Panel(Gtk.ApplicationWindow):
             pixbuf = asset_icon(name, self.theme, size)
             if pixbuf is not None:
                 image.set_from_pixbuf(pixbuf)
+        for image, name in ((self.copy_plain, "copy"), (self.copy_done, "check")):
+            pixbuf = asset_icon(name, self.theme, 14)
+            if pixbuf is not None:
+                image.set_from_pixbuf(pixbuf)
+        self.mask_top.queue_draw()
+        self.mask_bottom.queue_draw()
         self._update_collapse_icon()
 
     def _update_collapse_icon(self):
-        name = "chevron-up" if self.console_collapsed else "chevron-down"
+        name = "chevron-down" if self.console_collapsed else "chevron-up"
         pixbuf = asset_icon(name, self.theme, 14)
         if pixbuf is not None:
             self.collapse_image.set_from_pixbuf(pixbuf)
@@ -1750,10 +2186,14 @@ class Panel(Gtk.ApplicationWindow):
             self.state_glyph.set_from_pixbuf(pixbuf)
 
     def _update_theme_button(self):
-        name = "sun" if self.theme == "dark" else "moon"
-        pixbuf = asset_icon(name, self.theme, 18)
-        if pixbuf is not None:
-            self.theme_image.set_from_pixbuf(pixbuf)
+        moon = asset_icon("moon", self.theme, 18)
+        if moon is not None:
+            self.theme_moon.set_from_pixbuf(moon)
+        sun = asset_icon("sun", self.theme, 18)
+        if sun is not None:
+            self.theme_sun.set_from_pixbuf(sun)
+        self.theme_stack.set_visible_child_name(
+            "sun" if self.theme == "dark" else "moon")
         pixbuf = asset_icon("refresh", self.theme, 18)
         if pixbuf is not None:
             self.refresh_image.set_from_pixbuf(pixbuf)
@@ -1782,7 +2222,14 @@ class Panel(Gtk.ApplicationWindow):
             pass
 
     def _build_config_menu(self):
-        button = Gtk.MenuButton(label="Config  \u25be")
+        button = Gtk.MenuButton()
+        button_content = Gtk.Box(spacing=7)
+        button_content.set_valign(Gtk.Align.CENTER)
+        button_content.pack_start(Gtk.Label(label="Config"), False, False, 0)
+        chevron = self._asset_image("chevron-down", 14)
+        if chevron is not None:
+            button_content.pack_start(chevron, False, False, 0)
+        button.add(button_content)
         button.get_style_context().add_class("btn")
         button.get_style_context().add_class("sm")
         button.get_style_context().add_class("trail")
@@ -1824,7 +2271,7 @@ class Panel(Gtk.ApplicationWindow):
 
     def _start(self, module):
         if self._status(module)[0]:
-            self._log(f"{module.name} is already running.", "ok")
+            self._log(f"{module.name} is already running.", "ok", module.key)
             self._refresh()
             return
         self._run_async(
@@ -1946,21 +2393,22 @@ class Panel(Gtk.ApplicationWindow):
             busy_text = ("Starting\u2026" if label.startswith("Starting")
                          else "Stopping\u2026")
             self._mark_busy(module, busy_text)
-        self._log(f"{label}\u2026")
+        self._log(f"{label}\u2026", "info", module.key if module else "main")
 
         def run():
             try:
                 ok, output = worker()
             except Exception as exc:  # keep the UI alive on any failure
                 ok, output = False, str(exc)
-            GLib.idle_add(self._done, label, ok, output)
+            GLib.idle_add(self._done, label, ok, output, module)
 
         threading.Thread(target=run, daemon=True).start()
 
-    def _done(self, label, ok, output):
+    def _done(self, label, ok, output, module=None):
         self._log_output(output)
         self._log(f"{label}: {'done' if ok else 'failed'}",
-                  "ok" if ok else "err")
+                  "ok" if ok else "err",
+                  module.key if module is not None else "main")
         self._set_busy(False)
         self._refresh_soon()
         return False
@@ -1973,7 +2421,9 @@ class Panel(Gtk.ApplicationWindow):
         def run():
             results = []
             for label, argv, module in steps:
-                GLib.idle_add(self._log, f"{label}\u2026")
+                GLib.idle_add(
+                    self._log, f"{label}\u2026", "info",
+                    module.key if module is not None else "main")
                 GLib.idle_add(
                     self._mark_busy, module,
                     "Starting\u2026" if label.startswith("Starting")
@@ -2058,9 +2508,11 @@ class Panel(Gtk.ApplicationWindow):
             if changed and not initial and key in self.previous:
                 row.flash(running)
                 if running:
-                    self._log(f"{row.module.name} started.", "ok")
+                    self._log(f"{row.module.name} started.", "ok",
+                              row.module.key)
                 else:
-                    self._log(f"{row.module.name} stopped.", "err")
+                    self._log(f"{row.module.name} stopped.", "stop",
+                              row.module.key)
             self.previous[key] = running
         self._syncing = False
 
@@ -2100,14 +2552,15 @@ class Panel(Gtk.ApplicationWindow):
 
         if initial or self.first_refresh:
             self.first_refresh = False
-            self._log(f"{APP_NAME} ready.")
+            self._log(f"{APP_NAME} ready.", "info", "main")
             for key, row in self.rows.items():
                 running = self.previous.get(key, False)
                 self._log(
-                    f"  {row.module.name}: "
+                    f"{row.module.name}: "
                     f"{'running' if running else 'stopped'}",
-                    "ok" if running else "info")
-            self._log("Flip a switch to start or stop a service.")
+                    "ok" if running else "stop", row.module.key)
+            self._log("Flip a switch to start or stop a service.",
+                      "info", "main")
 
     # -- opening things ----------------------------------------------------
 
@@ -2279,15 +2732,40 @@ class Panel(Gtk.ApplicationWindow):
 
     # -- console -----------------------------------------------------------
 
-    def _log(self, message, kind="info"):
+    @staticmethod
+    def _module_for(message):
+        text = message.strip().lower()
+        if text.startswith(("xampp:", "finished", "all operations")):
+            return "main"
+        for key in ("apache", "mysql", "mariadb", "proftpd"):
+            if re.search(rf"\b{re.escape(key)}\b", text):
+                return "mysql" if key in ("mysql", "mariadb") else key
+        return "main"
+
+    def _log(self, message, kind="info", module=None):
         timestamp = time.strftime("%H:%M:%S")
+        module = module or self._module_for(message)
+        label = f"[{module}]".ljust(9)
+        glyph = {"ok": "\u2713", "err": "\u2715", "stop": "\u25aa"}.get(
+            kind, " ")
         end = self.logbuf.get_end_iter()
-        self.logbuf.insert_with_tags_by_name(end, f"[{timestamp}] ", "ts")
-        if kind in ("ok", "err"):
+        self.logbuf.insert_with_tags_by_name(end, timestamp + " ", "ts")
+        self.logbuf.insert_with_tags_by_name(
+            self.logbuf.get_end_iter(), label + " ", "mod")
+        if glyph.strip():
             self.logbuf.insert_with_tags_by_name(
-                self.logbuf.get_end_iter(), message + "\n", kind)
+                self.logbuf.get_end_iter(), glyph + "  ", kind)
         else:
+            self.logbuf.insert_with_tags_by_name(
+                self.logbuf.get_end_iter(), "    ", "ts")
+        tag = kind if kind in ("ok", "err") else None
+        if tag is None:
             self.logbuf.insert(self.logbuf.get_end_iter(), message + "\n")
+        else:
+            self.logbuf.insert_with_tags_by_name(
+                self.logbuf.get_end_iter(), message + "\n", tag)
+        self._last_log = (timestamp, module, message)
+        self.console_stack.set_visible_child_name("log")
         if not self.console_collapsed:
             self.logview.scroll_to_iter(
                 self.logbuf.get_end_iter(), 0.0, False, 0, 0)
@@ -2314,8 +2792,11 @@ class Panel(Gtk.ApplicationWindow):
 
     def _clear_log(self):
         self.logbuf.set_text("")
+        self._last_log = None
+        self.console_stack.set_visible_child_name("empty")
         self.copy_btn.set_sensitive(False)
         self.clear_btn.set_sensitive(False)
+        self._reset_copy_label()
         if self.console_collapsed:
             self._update_peek()
 
@@ -2327,11 +2808,14 @@ class Panel(Gtk.ApplicationWindow):
         clipboard.set_text(text, -1)
         clipboard.store()
         self.copy_label.set_text("Copied")
+        self.copy_icon.set_visible_child_name("check")
         GLib.timeout_add(1600, self._reset_copy_label)
-        self._log("Console copied to clipboard.")
 
     def _reset_copy_label(self):
+        if not hasattr(self, "copy_label"):
+            return False
         self.copy_label.set_text("Copy")
+        self.copy_icon.set_visible_child_name("copy")
         return False
 
     def _apply_css(self):

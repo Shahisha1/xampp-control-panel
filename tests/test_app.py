@@ -43,6 +43,7 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(panel.primary_pid([12, 5, 9]), 5)
         self.assertIsNone(panel.primary_pid([]))
 
+    @unittest.skipUnless(os.path.isdir("/opt/lampp"), "XAMPP is not installed")
     def test_xampp_root(self):
         root = panel.detect_xampp_root()
         self.assertTrue(os.path.isdir(root))
@@ -102,9 +103,35 @@ class HelperTests(unittest.TestCase):
     def test_line_icons_exist_for_both_themes(self):
         for theme in ("light", "dark"):
             for name in ("netstat", "shell", "mysql", "phpmyadmin",
-                         "explorer", "files", "copy", "refresh"):
+                         "explorer", "files", "copy", "refresh",
+                         "check", "minus", "external", "chevron-down",
+                         "chevron-up", "moon", "sun", "power"):
                 self.assertIsNotNone(
                     panel.asset_icon(name, theme, 20), (theme, name))
+
+    def test_palette_uses_the_design_values(self):
+        css = panel.build_css("light")
+        self.assertIn("#085dc7", css)
+        self.assertIn("#f1f5fa", css)
+        self.assertIn("rgba(23, 34, 50, 0.13)", css)
+
+    def test_release_workflow_builds_the_archives(self):
+        path = os.path.join(
+            os.path.dirname(APP), ".github", "workflows", "main.yml")
+        self.assertTrue(os.path.isfile(path))
+        with open(path, encoding="utf-8") as handle:
+            workflow = handle.read()
+        self.assertIn("git archive", workflow)
+        self.assertIn("softprops/action-gh-release", workflow)
+        self.assertIn("__version__", workflow)
+
+    def test_updater_uses_github_releases(self):
+        with open(os.path.join(os.path.dirname(APP), "update.sh"),
+                  encoding="utf-8") as handle:
+            updater = handle.read()
+        self.assertIn("releases/latest", updater)
+        self.assertIn("gh release download", updater)
+        self.assertIn("xampp-control-panel-$version.zip", updater)
 
     def test_bundled_fonts_exist(self):
         folder = os.path.join(os.path.dirname(APP), "assets", "fonts")

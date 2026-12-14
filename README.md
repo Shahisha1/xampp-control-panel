@@ -21,10 +21,11 @@ the Windows build) and works with any XAMPP for Linux installation.
 - **Admin**, **Config** and **Logs** for each module.
 - **Tools panel**: Netstat, Shell, MySQL console, phpMyAdmin, Explorer
   (localhost), Files and a Config menu.
-- **Built-in updater** with version check, validation, rollback and restart.
+- **Built-in updater** that downloads the latest **GitHub release**, validates
+  it, backs up the installed copy, rolls back on failure and restarts the panel.
 - **Flat Windows 11 design** with the real XAMPP logo, a personal greeting,
-  hand-drawn line icons, the IBM Plex typeface and subtle motion (pulsing
-  status, animated switches, row flashes).
+  hand-drawn line icons, the IBM Plex typeface, the design's responsive service
+  table and subtle motion (pulsing status, animated switches, row flashes).
 - **Light and dark themes**, remembered between launches.
 - Remembers window size, debounces double-clicks, and locks a row while it is
   starting or stopping.
@@ -78,7 +79,7 @@ xampp-control-panel
 ### From a downloaded archive
 
 ```sh
-tar -xzf xampp-control-panel-1.3.2.tar.gz
+tar -xzf xampp-control-panel-1.4.0.tar.gz
 cd xampp-control-panel
 chmod +x install.sh packaging/*.sh   # not needed after a git clone
 ./install.sh
@@ -109,8 +110,10 @@ xampp-control-panel-update
 
 or click **Update** in the panel footer. The updater:
 
-1. compares the installed and available versions;
-2. downloads the latest source, or pulls it when run inside a git checkout;
+1. asks the GitHub API for the latest release;
+2. downloads its `xampp-control-panel-X.Y.Z.zip` asset (falling back to the
+   branch tarball if the release has no asset), or pulls when run inside a git
+   checkout;
 3. validates it — Python compile, unit tests and shell syntax;
 4. backs up the installed copy, runs `install.sh --no-privileges`, and restores
    the backup if anything fails;
@@ -133,6 +136,22 @@ release changes those, run `./install.sh` once from the new tree.
 
 Updates also remove the old **XAMPP localhost** menu entry that earlier
 versions installed. The panel's **Explorer** button does the same job.
+
+## Releasing
+
+The version lives in `__version__` inside `xampp_control_panel.py`. To publish
+a release, bump it, commit, then push a matching tag:
+
+```sh
+git tag v1.4.0
+git push origin v1.4.0
+```
+
+`.github/workflows/main.yml` checks the tag against `__version__`, runs the
+tests, builds `xampp-control-panel-1.4.0.zip` and `.tar.gz` from the tagged
+tree, writes `SHA256SUMS.txt`, and publishes them as a GitHub release. The
+workflow can also be started manually from the Actions tab with a version
+number.
 
 ## Usage
 

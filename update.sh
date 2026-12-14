@@ -2,8 +2,8 @@
 # Update the XAMPP Control Panel in place.
 #
 # Usage:
-#   update.sh            download/pull the latest version, validate, install
-#   update.sh --check    only report whether a newer version exists
+#   update.sh            install the latest GitHub release
+#   update.sh --check    only report whether a newer release exists
 #   update.sh --source DIR   install from a local source tree
 #
 # A private repository needs either `gh auth login` or GITHUB_TOKEN.
@@ -19,6 +19,9 @@ SOURCE=""
 CHECK_ONLY=0
 ASSUME_YES=0
 NO_RESTART=0
+RELEASE_JSON=""
+RELEASE_TAG=""
+RELEASE_VERSION=""
 
 say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
@@ -35,7 +38,7 @@ usage() {
     cat <<EOF
 Usage: $(basename "$0") [options]
 
-Update the XAMPP Control Panel to the latest version.
+Update the XAMPP Control Panel to the latest GitHub release.
 
 Options:
   --check          Only report whether a newer version exists
@@ -101,7 +104,67 @@ validate_tree() {
     done
 }
 
-download_latest() {
+github_ready() {
+    command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1
+}
+
+latest_release() {
+    if [ -n "${GITHUB_TOKEN:-}" ]; then
+        curl -fsSL \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/releases/latest"
+    elif github_ready; then
+        gh api "repos/$REPO/releases/latest"
+    else
+        curl -fsSL "https://api.github.com/repos/$REPO/releases/latest"
+    fi
+}
+
+json_tag() {
+    python3 -c \
+        'import json, sys; print(json.load(sys.stdin).get("tag_name", ""))'
+}
+
+download_asset() {
+    local tag="$1" version="$2" dest="$3"
+    local asset="xampp-control-panel-$version.zip"
+    mkdir -p "$dest"
+
+    if github_ready; then
+        gh release download "$tag" --repo "$REPO" \
+            --pattern "$asset" --dir "$dest" >/dev/null 2>&1 || return 1
+    elif [ -n "${GITHUB_TOKEN:-}" ]; then
+        local url
+        url="$(printf '%s' "$RELEASE_JSON" | python3 -c '
+import json, sys
+name = sys.argv[1]
+for asset in json.load(sys.stdin).get("assets", []):
+    if asset.get("name") == name:
+        print(asset.get("browser_download_url", ""))
+        break
+' "$asset")"
+        [ -n "$url" ] || return 1
+        curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -L "$url" -o "$dest/$asset" || return 1
+    else
+        curl -fsSL -L \
+            "https://github.com/$REPO/releases/download/$tag/$asset" \
+            -o "$dest/$asset" || return 1
+    fi
+
+    python3 -m zipfile -e "$dest/$asset" "$dest" >/dev/null 2>&1 \
+        || return 1
+    local tree="$dest/xampp-control-panel-$version"
+    if [ ! -f "$tree/xampp_control_panel.py" ]; then
+        tree="$(find "$dest" -maxdepth 2 -name xampp_control_panel.py \
+            -printf '%h\n' | head -n1)"
+    fi
+    [ -f "$tree/xampp_control_panel.py" ] || return 1
+    printf '%s' "$tree"
+}
+
+download_branch() {
     local dest="$1"
     local archive="$dest/source.tar.gz"
     mkdir -p "$dest"
@@ -111,7 +174,7 @@ download_latest() {
             "https://api.github.com/repos/$REPO/tarball/$BRANCH" \
             -o "$archive" \
             || die "download failed with GITHUB_TOKEN"
-    elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+    elif github_ready; then
         gh api "repos/$REPO/tarball/$BRANCH" > "$archive" \
             || die "download failed through gh"
     else
@@ -128,6 +191,8 @@ download_latest() {
 current="$(current_version)"
 say "Installed version: $current"
 
+src=""
+
 if [ -n "$SOURCE" ]; then
     [ -d "$SOURCE" ] || die "no such directory: $SOURCE"
     src="$(cd "$SOURCE" && pwd)"
@@ -137,14 +202,46 @@ elif [ -d "$HERE/.git" ]; then
         || die "git pull failed (local changes or no upstream?)"
     src="$HERE"
 else
-    TMP="$(mktemp -d "${TMPDIR:-/tmp}/xampp-panel-update.XXXXXX")"
-    say "Downloading the latest version from $REPO ($BRANCH)"
-    download_latest "$TMP"
-    src="$TMP"
+    if RELEASE_JSON="$(latest_release 2>/dev/null)"; then
+        RELEASE_TAG="$(printf '%s' "$RELEASE_JSON" | json_tag)"
+        RELEASE_VERSION="${RELEASE_TAG#v}"
+    fi
+
+    if [ -n "$RELEASE_VERSION" ]; then
+        say "Latest release: $RELEASE_TAG"
+        if ! is_newer "$RELEASE_VERSION" "$current"; then
+            say "Available version: $RELEASE_VERSION"
+            say "Already up to date."
+            exit 0
+        fi
+        if [ "$CHECK_ONLY" -eq 1 ]; then
+            say "Update available: $current -> $RELEASE_VERSION"
+            exit 0
+        fi
+
+        TMP="$(mktemp -d "${TMPDIR:-/tmp}/xampp-panel-update.XXXXXX")"
+        say "Downloading release $RELEASE_TAG"
+        if ! src="$(download_asset "$RELEASE_TAG" "$RELEASE_VERSION" "$TMP")"; then
+            warn "release asset unavailable, falling back to the $BRANCH branch"
+            src=""
+        fi
+    fi
+
+    if [ -z "$src" ]; then
+        if [ -z "$TMP" ]; then
+            TMP="$(mktemp -d "${TMPDIR:-/tmp}/xampp-panel-update.XXXXXX")"
+        fi
+        say "Downloading the latest version from $REPO ($BRANCH)"
+        download_branch "$TMP"
+        src="$TMP"
+    fi
 fi
 
 check_tree "$src"
 latest="$(version_of "$src")"
+if [ -z "$latest" ] && [ -n "$RELEASE_VERSION" ]; then
+    latest="$RELEASE_VERSION"
+fi
 [ -n "$latest" ] || die "could not read the version from $src"
 say "Available version: $latest"
 
