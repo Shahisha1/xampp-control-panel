@@ -37,7 +37,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Atk, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango
 
-__version__ = "1.4.1"
+__version__ = "1.4.2"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -1822,7 +1822,6 @@ class Panel(Gtk.ApplicationWindow):
         heading = Gtk.Label(label="Tools", xalign=0)
         heading.get_style_context().add_class("h2")
         head.pack_start(heading, False, False, 0)
-        head.pack_end(self._build_config_menu(), False, False, 0)
         wrapper.pack_start(head, False, False, 0)
 
         panel = Gtk.Box(spacing=2)
@@ -2226,49 +2225,6 @@ class Panel(Gtk.ApplicationWindow):
                 parser.write(handle)
         except OSError:
             pass
-
-    def _build_config_menu(self):
-        button = Gtk.MenuButton()
-        button_content = Gtk.Box(spacing=7)
-        button_content.set_valign(Gtk.Align.CENTER)
-        button_content.pack_start(Gtk.Label(label="Config"), False, False, 0)
-        chevron = self._asset_image("chevron-down", 14)
-        if chevron is not None:
-            button_content.pack_start(chevron, False, False, 0)
-        button.add(button_content)
-        button.get_style_context().add_class("btn")
-        button.get_style_context().add_class("sm")
-        button.get_style_context().add_class("trail")
-        button.set_relief(Gtk.ReliefStyle.NONE)
-        button.set_focus_on_click(False)
-        button.set_tooltip_text("Open configuration files")
-
-        popover = Gtk.Popover.new(button)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
-        box.set_border_width(4)
-        entries = [
-            ("Apache \u2014 httpd.conf",
-             os.path.join(XAMPP_ROOT, "etc", "httpd.conf")),
-            ("PHP \u2014 php.ini",
-             os.path.join(XAMPP_ROOT, "etc", "php.ini")),
-            ("MySQL \u2014 my.cnf",
-             os.path.join(XAMPP_ROOT, "etc", "my.cnf")),
-            ("phpMyAdmin \u2014 config.inc.php",
-             os.path.join(XAMPP_ROOT, "phpmyadmin", "config.inc.php")),
-        ]
-        for text, path in entries:
-            item = Gtk.Button(label=text)
-            item.get_style_context().add_class("menu-item")
-            item.set_relief(Gtk.ReliefStyle.NONE)
-            item.set_focus_on_click(False)
-            item.connect(
-                "clicked",
-                lambda _b, p=path, pop=popover: (
-                    pop.popdown(), self._open_file(p)))
-            box.pack_start(item, False, False, 0)
-        popover.add(box)
-        button.set_popover(popover)
-        return button
 
     # -- actions -----------------------------------------------------------
 
