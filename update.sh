@@ -153,8 +153,15 @@ for asset in json.load(sys.stdin).get("assets", []):
             -o "$dest/$asset" || return 1
     fi
 
-    python3 -m zipfile -e "$dest/$asset" "$dest" >/dev/null 2>&1 \
-        || return 1
+    # `python3 -m zipfile` drops Unix permissions, so unzip is preferred.
+    # Both paths end with a chmod pass to keep the install scripts runnable.
+    if command -v unzip >/dev/null 2>&1; then
+        unzip -q -o "$dest/$asset" -d "$dest" >/dev/null 2>&1 || return 1
+    else
+        python3 -m zipfile -e "$dest/$asset" "$dest" >/dev/null 2>&1 \
+            || return 1
+    fi
+    find "$dest" -type f -name '*.sh' -exec chmod +x {} + 2>/dev/null || true
     local tree="$dest/xampp-control-panel-$version"
     if [ ! -f "$tree/xampp_control_panel.py" ]; then
         tree="$(find "$dest" -maxdepth 2 -name xampp_control_panel.py \
