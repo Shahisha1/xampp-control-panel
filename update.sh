@@ -7,7 +7,8 @@
 #   update.sh --source DIR   install from a local source tree
 #
 
-# A private repository needs either `gh auth login` or GITHUB_TOKEN.
+# The repository is public, so no sign-in is required. A token is still used
+# when one is available, which avoids GitHub's anonymous rate limits.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -202,7 +203,7 @@ download_branch() {
         curl -fsSL \
             "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" \
             -o "$archive" \
-            || die "download failed — private repository? run 'gh auth login' or set GITHUB_TOKEN"
+            || die "download failed — check the network or the repository URL"
     fi
 
     tar -xzf "$archive" -C "$dest" --strip-components=1 \

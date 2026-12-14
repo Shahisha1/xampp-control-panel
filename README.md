@@ -103,9 +103,7 @@ xampp-control-panel-update
 ```
 
 The updater downloads the latest GitHub release, validates it, backs up the
-installed copy, rolls back on failure and restarts the panel. The repository is
-private, so it needs `gh auth login` or `GITHUB_TOKEN`; otherwise install a new
-archive once.
+installed copy, rolls back on failure and restarts the panel.
 
 `xampp-control-panel-update --check` only reports whether a newer version
 exists.
