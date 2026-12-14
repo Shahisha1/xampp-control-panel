@@ -23,6 +23,18 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(len(parts), 3)
         self.assertTrue(all(part.isdigit() for part in parts))
 
+    def test_code_is_split_into_a_package(self):
+        folder = os.path.join(os.path.dirname(APP), "xampp_panel")
+        for name in ("app", "config", "icons", "launchers", "modules",
+                     "privileged", "settings", "system", "theme",
+                     "widgets", "window"):
+            self.assertTrue(
+                os.path.isfile(os.path.join(folder, name + ".py")), name)
+        with open(os.path.join(folder, "__init__.py"),
+                  encoding="utf-8") as handle:
+            self.assertIn(f'__version__ = "{panel.__version__}"',
+                          handle.read())
+
     def test_clean_output_removes_ncurses_noise(self):
         raw = (
             "/bin/sh: /opt/lampp/lib/libncursesw.so.6: no version information "

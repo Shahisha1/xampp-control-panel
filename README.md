@@ -9,6 +9,13 @@ configs, phpMyAdmin and `htdocs`.
 It runs the real XAMPP binaries from `/opt/lampp` — no Wine — with light and
 dark themes.
 
+## Code layout
+
+`xampp_control_panel.py` is the launcher. The code itself lives in
+`xampp_panel/`: `window.py` (the main window), `widgets.py`, `theme.py`,
+`system.py`, `launchers.py`, `modules.py`, `settings.py`, `config.py`,
+`privileged.py`, `icons.py` and `app.py`.
+
 ## Features
 
 - One switch per service, plus **Start all** and **Stop all**.

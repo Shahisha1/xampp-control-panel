@@ -80,6 +80,9 @@ install -d -m 0755 "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR" \
     "$SETTINGS_DIR" "$FONT_DIR"
 install -m 0755 "$HERE/xampp_control_panel.py" \
     "$APP_DIR/xampp_control_panel.py"
+rm -rf "$APP_DIR/xampp_panel"
+install -d -m 0755 "$APP_DIR/xampp_panel"
+install -m 0644 "$HERE/xampp_panel/"*.py "$APP_DIR/xampp_panel/"
 install -m 0644 "$HERE/assets/xampp.svg" "$APP_DIR/xampp.svg"
 rm -rf "$APP_DIR/assets"
 install -d "$APP_DIR/assets"

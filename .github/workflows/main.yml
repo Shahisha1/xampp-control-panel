@@ -31,7 +31,7 @@ jobs:
       - name: Validate the source
         run: |
           set -euo pipefail
-          python3 -m py_compile xampp_control_panel.py
+          python3 -m py_compile xampp_control_panel.py xampp_panel/*.py
           python3 -m unittest discover -s tests
           bash -n install.sh uninstall.sh update.sh
 
@@ -49,7 +49,7 @@ jobs:
             VERSION="${REF_NAME#v}"
           fi
           APP_VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' \
-            xampp_control_panel.py | head -n1)"
+            xampp_panel/__init__.py | head -n1)"
           if [ "$VERSION" != "$APP_VERSION" ]; then
             echo "Version $VERSION does not match __version__ $APP_VERSION" >&2
             exit 1

@@ -6,6 +6,7 @@
 #   update.sh --check    only report whether a newer release exists
 #   update.sh --source DIR   install from a local source tree
 #
+
 # A private repository needs either `gh auth login` or GITHUB_TOKEN.
 set -euo pipefail
 
@@ -66,13 +67,23 @@ while [ $# -gt 0 ]; do
 done
 
 version_of() {
-    sed -n 's/^__version__ = "\(.*\)"/\1/p' "$1/xampp_control_panel.py" \
-        2>/dev/null | head -n1
+    local dir="$1" file version
+    for file in "$dir/xampp_panel/__init__.py" \
+                "$dir/xampp_control_panel.py"; do
+        [ -f "$file" ] || continue
+        version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$file" \
+            | head -n1)"
+        if [ -n "$version" ]; then
+            printf '%s' "$version"
+            return 0
+        fi
+    done
+    return 1
 }
 
 current_version() {
     local version
-    version="$(version_of "$APP_DIR")"
+    version="$(version_of "$APP_DIR" || true)"
     printf '%s' "${version:-0.0.0}"
 }
 
@@ -85,6 +96,8 @@ check_tree() {
     local dir="$1"
     [ -f "$dir/xampp_control_panel.py" ] \
         || die "not a control panel source tree: $dir"
+    [ -f "$dir/xampp_panel/__init__.py" ] \
+        || die "missing the xampp_panel package in $dir"
     [ -f "$dir/install.sh" ] \
         || die "missing install.sh in $dir"
     [ -f "$dir/tests/test_app.py" ] \
@@ -95,6 +108,7 @@ validate_tree() {
     local dir="$1"
     say "Validating the new version"
     python3 -m py_compile "$dir/xampp_control_panel.py" \
+        "$dir"/xampp_panel/*.py \
         || die "the new version does not compile"
     ( cd "$dir" && python3 -m unittest discover -s tests >/dev/null 2>&1 ) \
         || die "the new version failed its unit tests"
