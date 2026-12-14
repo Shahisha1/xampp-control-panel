@@ -79,7 +79,7 @@ xampp-control-panel
 ### From a downloaded archive
 
 ```sh
-tar -xzf xampp-control-panel-1.4.0.tar.gz
+tar -xzf xampp-control-panel-1.4.1.tar.gz
 cd xampp-control-panel
 chmod +x install.sh packaging/*.sh   # not needed after a git clone
 ./install.sh
@@ -143,12 +143,12 @@ The version lives in `__version__` inside `xampp_control_panel.py`. To publish
 a release, bump it, commit, then push a matching tag:
 
 ```sh
-git tag v1.4.0
-git push origin v1.4.0
+git tag v1.4.1
+git push origin v1.4.1
 ```
 
 `.github/workflows/main.yml` checks the tag against `__version__`, runs the
-tests, builds `xampp-control-panel-1.4.0.zip` and `.tar.gz` from the tagged
+tests, builds `xampp-control-panel-1.4.1.zip` and `.tar.gz` from the tagged
 tree, writes `SHA256SUMS.txt`, and publishes them as a GitHub release. The
 workflow can also be started manually from the Actions tab with a version
 number.
@@ -175,8 +175,11 @@ The editor is chosen from the `editor` setting in
 `~/.config/xampp-control-panel/settings.ini` (for example `code` or `kate`),
 falling back to `$EDITOR`, then common editors and finally `xdg-open`.
 
-The greeting uses the `nickname` setting from the same file. It defaults to
-`coder`; set it to your name, `programmer` or anything else:
+The greeting changes with the clock — **Good morning** until noon,
+**Good afternoon** until 17:00, **Good evening** until 21:00 and **Good
+night** after that — and updates while the window stays open. It uses the
+`nickname` setting from the same file, defaults to `coder`; set it to your
+name, `programmer` or anything else:
 
 ```ini
 [general]

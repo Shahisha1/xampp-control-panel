@@ -97,6 +97,20 @@ class HelperTests(unittest.TestCase):
     def test_greeting_is_not_empty(self):
         self.assertTrue(panel.greeting_text())
 
+    def test_greeting_follows_the_hour(self):
+        cases = {
+            7: "Good morning",
+            12: "Good afternoon",
+            16: "Good afternoon",
+            17: "Good evening",
+            20: "Good evening",
+            21: "Good night",
+            2: "Good night",
+        }
+        for hour, part in cases.items():
+            self.assertTrue(
+                panel.greeting_text(hour).startswith(part), (hour, part))
+
     def test_theme_palettes_differ(self):
         self.assertNotEqual(panel.build_css("light"), panel.build_css("dark"))
 

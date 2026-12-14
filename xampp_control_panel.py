@@ -37,7 +37,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Atk, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango
 
-__version__ = "1.4.0"
+__version__ = "1.4.1"
 APP_NAME = "XAMPP Control Panel"
 APP_ID = "io.github.shahisha1.XamppControlPanel"
 
@@ -99,19 +99,25 @@ def int_setting(section, option, fallback):
         return fallback
 
 
-def greeting_text():
-    """A small personal hello for the top of the window."""
-    hour = time.localtime().tm_hour
+def greeting_part(hour=None):
+    """Morning, afternoon, evening or night, split at sensible hours."""
+    if hour is None:
+        hour = time.localtime().tm_hour
     if 5 <= hour < 12:
-        part = "Good morning"
-    elif 12 <= hour < 18:
-        part = "Good afternoon"
-    else:
-        part = "Good evening"
+        return "Good morning"
+    if 12 <= hour < 17:
+        return "Good afternoon"
+    if 17 <= hour < 21:
+        return "Good evening"
+    return "Good night"
+
+
+def greeting_text(hour=None):
+    """A small personal hello for the top of the window."""
     name = setting("general", "nickname", "").strip()
     if not name:
         name = "coder"
-    return f"{part}, {name}"
+    return f"{greeting_part(hour)}, {name}"
 
 
 def pid_uptime(pid):
@@ -1568,8 +1574,8 @@ class Panel(Gtk.ApplicationWindow):
         titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
         titles.set_valign(Gtk.Align.CENTER)
 
-        greet = Gtk.Label(label=greeting_text(), xalign=0)
-        greet.get_style_context().add_class("greeting")
+        self.greet = Gtk.Label(label=greeting_text(), xalign=0)
+        self.greet.get_style_context().add_class("greeting")
 
         version_text = (
             f"XAMPP for Linux {self.version}" if self.version
@@ -1602,7 +1608,7 @@ class Panel(Gtk.ApplicationWindow):
         state.pack_start(self.state_label, False, False, 0)
         state.pack_start(self.uptime_label, False, False, 0)
 
-        titles.pack_start(greet, False, False, 0)
+        titles.pack_start(self.greet, False, False, 0)
         titles.pack_start(title, False, False, 0)
         titles.pack_start(state, False, False, 0)
         box.pack_start(titles, True, True, 0)
@@ -2462,7 +2468,13 @@ class Panel(Gtk.ApplicationWindow):
 
     def _tick(self):
         self._refresh()
+        self._refresh_greeting()
         return True
+
+    def _refresh_greeting(self):
+        text = greeting_text()
+        if self.greet.get_text() != text:
+            self.greet.set_text(text)
 
     def _status(self, module):
         pids = read_pids(module.markers)
