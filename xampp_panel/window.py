@@ -401,13 +401,13 @@ class Panel(Gtk.ApplicationWindow):
             ("phpMyAdmin", "phpmyadmin",
              lambda: self._open_web("http://127.0.0.1/phpmyadmin/"),
              "Open phpMyAdmin"),
-            ("Explorer", "explorer",
+            ("localhost", "explorer",
              lambda: self._open_web("http://localhost/"),
-             "Open your htdocs site in the browser (http://localhost/)"),
-            ("Files", "files",
+             "Open your site at http://localhost/ in the browser"),
+            ("htdocs", "files",
              lambda: self._open_dir(
                  os.path.join(XAMPP_ROOT, "htdocs")),
-             "Open htdocs in the file manager to edit files"),
+             "Open the htdocs folder in the file manager"),
         )
         for label, icon, callback, tip in specs:
             panel.pack_start(

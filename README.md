@@ -22,7 +22,7 @@ dark themes.
 - Live status, uptime, PIDs and ports.
 - Console with timestamps, Copy, Clear and a collapsed peek.
 - **Admin**, **Config** and **Logs** for every service.
-- Tools: Netstat, Shell, MySQL console, phpMyAdmin, localhost and Files.
+- Tools: Netstat, Shell, MySQL console, phpMyAdmin, localhost and htdocs.
 - Built-in updater with validation, backup, rollback and restart.
 - Remembers theme and window size. Shortcuts: `F5` refresh, `Ctrl+L` clear,
   `Ctrl+Q` quit.
