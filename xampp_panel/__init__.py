@@ -5,4 +5,4 @@ split by topic - config, settings, system, launchers, widgets,
 theme - so each file can be read on its own.
 """
 
-__version__ = "1.4.3"
+__version__ = "1.4.4"

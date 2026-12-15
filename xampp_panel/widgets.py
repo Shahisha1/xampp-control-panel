@@ -193,6 +193,17 @@ def layout_mode_for_width(width):
     return "wide"
 
 
+def page_margin_for_width(width):
+    """Side padding for the page, growing a little on very wide windows."""
+    if width < 620:
+        return 20
+    if width < 1000:
+        return 32
+    if width < 1400:
+        return 44
+    return 64
+
+
 class ModuleRow:
     """One service row: name and state, live values, actions and a switch."""
 

@@ -48,7 +48,9 @@ from .system import (
     xampp_version,
 )
 from .theme import PALETTES, _css_rgba, _rounded, build_css
-from .widgets import ModuleRow, layout_mode_for_width
+from .widgets import (
+    ModuleRow, layout_mode_for_width, page_margin_for_width,
+)
 
 
 class Panel(Gtk.ApplicationWindow):
@@ -75,6 +77,7 @@ class Panel(Gtk.ApplicationWindow):
         self._css_provider = None
         self.console_collapsed = False
         self.tool_icons = []
+        self.tool_aligns = []
         self.state_running = False
         self._page_margin = 44
         self._initial_row_mode = layout_mode_for_width(
@@ -316,14 +319,19 @@ class Panel(Gtk.ApplicationWindow):
         return False
 
     def _on_size_allocate(self, _widget, allocation):
-        base = max(20, min(44, allocation.width // 20))
-        extra = max(0, allocation.width - 980)
-        margin = base + extra // 2
+        width = allocation.width
+        margin = page_margin_for_width(width)
         if margin == self._page_margin:
             return
         self._page_margin = margin
         self.page.set_margin_start(margin)
         self.page.set_margin_end(margin)
+        # Narrow windows keep the design's flush-left tool labels. On a wide
+        # window the tiles are much larger than their labels, so centre them.
+        centred = width >= 1400
+        for align in self.tool_aligns:
+            align.set(0.5 if centred else 0.0, 0.5,
+                      0.0 if centred else 1.0, 0.0)
 
     def _on_destroy(self, _widget):
         width, height = self.get_size()
@@ -441,6 +449,7 @@ class Panel(Gtk.ApplicationWindow):
             align = Gtk.Alignment.new(0.0, 0.5, 1.0, 0.0)
         align.add(content)
         button.add(align)
+        self.tool_aligns.append(align)
         button.connect("clicked", lambda *_: callback())
         return button
 

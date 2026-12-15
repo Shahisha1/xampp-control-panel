@@ -41,7 +41,7 @@ from xampp_panel.system import (
 )
 from xampp_panel.theme import CSS, PALETTES, build_css
 from xampp_panel.widgets import (
-    ModuleRow, ToggleSwitch, layout_mode_for_width,
+    ModuleRow, ToggleSwitch, layout_mode_for_width, page_margin_for_width,
 )
 from xampp_panel.window import Panel
 

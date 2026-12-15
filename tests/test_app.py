@@ -123,6 +123,12 @@ class HelperTests(unittest.TestCase):
             self.assertTrue(
                 panel.greeting_text(hour).startswith(part), (hour, part))
 
+    def test_page_margin_grows_with_the_window(self):
+        self.assertEqual(panel.page_margin_for_width(400), 20)
+        self.assertEqual(panel.page_margin_for_width(800), 32)
+        self.assertEqual(panel.page_margin_for_width(1200), 44)
+        self.assertEqual(panel.page_margin_for_width(1920), 64)
+
     def test_theme_palettes_differ(self):
         self.assertNotEqual(panel.build_css("light"), panel.build_css("dark"))
 
