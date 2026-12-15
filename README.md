@@ -13,7 +13,8 @@ dark themes.
 
 `xampp_control_panel.py` is the launcher. The code itself lives in
 `xampp_panel/`: `window.py` (the main window), `widgets.py`, `theme.py`,
-`system.py`, `launchers.py`, `modules.py`, `settings.py`, `config.py`,
+`system.py`, `launchers.py`, `modules.py`, `settings.py`,
+`settings_dialog.py`, `updates.py`, `logs.py`, `logview.py`, `config.py`,
 `privileged.py`, `icons.py` and `app.py`.
 
 ## Features
@@ -21,9 +22,14 @@ dark themes.
 - One switch per service, plus **Start all** and **Stop all**.
 - Live status, uptime, PIDs and ports.
 - Console with timestamps, Copy, Clear and a collapsed peek.
-- **Admin**, **Config** and **Logs** for every service.
+- **Admin**, **Config** and **Logs** for every service. Logs open in a viewer
+  with search, follow mode and an option to use your editor.
 - Tools: Netstat, Shell, MySQL console, phpMyAdmin, localhost and htdocs.
-- Built-in updater with validation, backup, rollback and restart.
+- A daily update check. A newer release shows an **Update now** notice; the
+  updater validates, backs up, rolls back on failure and restarts the panel.
+- Settings dialog for nickname, editor, theme, XAMPP folder, updates and a
+  **Repair service setup** button.
+- A desktop notice when a service stops by itself.
 - Remembers theme and window size. Shortcuts: `F5` refresh, `Ctrl+L` clear,
   `Ctrl+Q` quit.
 
@@ -77,15 +83,35 @@ Each row controls one service. The switch starts or stops it; **Admin**,
 tools row opens Netstat, a XAMPP shell, the MySQL client, phpMyAdmin, localhost
 and `htdocs`.
 
+The same actions work from a terminal:
+
+```sh
+xampp-control-panel status
+xampp-control-panel start apache
+xampp-control-panel stop mysql
+xampp-control-panel start all
+```
+
+`status` exits with 0 when every service is running. `--check-updates` reports
+whether a newer release exists without opening the window.
+
 ## Settings
 
-Settings live in `~/.config/xampp-control-panel/settings.ini`:
+Click **Settings** in the footer to change the nickname, editor, theme, XAMPP
+folder and update checks. The same values live in
+`~/.config/xampp-control-panel/settings.ini`:
 
 ```ini
 [general]
 theme = dark
 nickname = coder
 editor = code
+xampp_root = /opt/lampp
+
+[updates]
+enabled = yes
+last_check = 1797313678
+skipped = 1.4.4
 ```
 
 `theme` is `light` or `dark`. `nickname` is the name in the greeting. `editor`
@@ -94,12 +120,21 @@ sets the program used by the Config buttons, for example `code` or `kate`.
 The greeting follows the clock: morning until noon, afternoon until 17:00,
 evening until 21:00, night after that. It updates while the window stays open.
 
+**Repair service setup** re-runs the privileged installer step with a password
+prompt. Use it when the switches ask for a password or fail after a system
+change.
+
 ## Updating
 
-Click **Update** in the footer, or run:
+The panel looks for a new release once a day. When one exists, a notice appears
+above the services with **Update now** and **Later**. **Later** hides that
+release until a newer one is published.
+
+You can also click **Update** in the footer, or run:
 
 ```sh
 xampp-control-panel-update
+xampp-control-panel --check-updates
 ```
 
 The updater downloads the latest GitHub release, validates it, backs up the

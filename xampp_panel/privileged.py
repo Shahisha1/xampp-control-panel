@@ -67,6 +67,28 @@ def sudo_run(argv, timeout=300):
     return proc.returncode == 0, output
 
 
+def setup_script(app_dir):
+    """Path to the privileged setup script, wherever it is installed."""
+    for candidate in (
+        os.path.join(app_dir, "setup-system.sh"),
+        os.path.join(app_dir, "packaging", "setup-system.sh"),
+    ):
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def repair_permissions(app_dir, xroot, timeout=300):
+    """Re-run the privileged setup to restore passwordless service control."""
+    script = setup_script(app_dir)
+    if script is None:
+        return False, "The setup script is missing \u2014 reinstall the panel."
+    user = os.environ.get("USER") or os.environ.get("LOGNAME") or ""
+    if not user:
+        return False, "Could not determine the current user."
+    return sudo_run(["bash", script, user, xroot], timeout=timeout)
+
+
 def run_user(argv, timeout=30, password=None):
     """Run a command as the current user, optionally with MYSQL_PWD."""
     env = dict(os.environ)

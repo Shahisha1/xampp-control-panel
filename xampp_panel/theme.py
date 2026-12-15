@@ -333,6 +333,90 @@ label.peek {
 }
 label.peek-dim { color: $con_dim; }
 
+/* -- update notice ------------------------------------------------------ */
+
+box.notice {
+    background-color: $panel;
+    border: 1px solid $line;
+    border-radius: 14px;
+    padding: 10px 12px 10px 16px;
+    box-shadow: $inset;
+}
+label.notice-text {
+    font-size: 10.25pt;
+    font-weight: 600;
+    color: $ink;
+}
+label.notice-sub {
+    font-size: 9.5pt;
+    color: $ink2;
+}
+
+/* -- dialog fields ------------------------------------------------------ */
+
+box.sheet {
+    background-color: $panel;
+    border: 1px solid $line;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: $inset;
+}
+label.field-label {
+    font-size: 9.75pt;
+    font-weight: 500;
+    color: $ink2;
+}
+label.hint {
+    font-size: 9.25pt;
+    color: $ink2;
+}
+label.field-error {
+    font-size: 9.5pt;
+    color: $bad;
+}
+entry {
+    background-color: $panel2;
+    background-image: none;
+    border: 1px solid $line;
+    border-radius: 9px;
+    min-height: 34px;
+    padding: 0 10px;
+    color: $ink;
+    box-shadow: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+entry:focus {
+    border-color: $accent;
+    box-shadow: 0 0 0 2px $accent_soft;
+}
+combobox button {
+    background-color: $panel2;
+    background-image: none;
+    border: 1px solid $line;
+    border-radius: 9px;
+    min-height: 34px;
+    padding: 0 10px;
+    color: $ink;
+    box-shadow: none;
+}
+combobox button:hover { background-color: $row_hover; }
+checkbutton { color: $ink; }
+checkbutton check {
+    background-color: $panel2;
+    background-image: none;
+    border: 1px solid $line_strong;
+    border-radius: 5px;
+    min-width: 15px;
+    min-height: 15px;
+    box-shadow: none;
+    color: $on_accent;
+}
+checkbutton check:checked {
+    background-color: $accent;
+    border-color: $accent;
+}
+checkbutton check:checked:hover { background-color: $accent_hover; }
+
 /* -- misc --------------------------------------------------------------- */
 
 separator.hairline {

@@ -13,7 +13,7 @@ import cairo
 
 from .gtk import Gdk, GdkPixbuf, GLib, Gtk, Pango
 
-from . import __version__
+from . import __version__, updates
 from .config import (
     APP_DIR,
     APP_NAME,
@@ -28,14 +28,20 @@ from .config import (
 from .icons import asset_icon, load_icon
 from .launchers import (
     mysql_console_command,
+    notify,
     open_file_manager,
     open_path,
     open_terminal,
     open_url,
 )
-from .modules import MODULES, module_log_paths
-from .privileged import ask_password, run_user, sudo_run
-from .settings import greeting_text, int_setting, load_settings, setting
+from .logview import LogViewer
+from .modules import MODULES
+from .privileged import ask_password, repair_permissions, run_user, sudo_run
+from .settings import (
+    bool_setting, greeting_text, int_setting, load_settings, save_settings,
+    setting,
+)
+from .settings_dialog import SettingsDialog
 from .system import (
     XAMPP_CMD,
     XAMPP_ROOT,
@@ -82,6 +88,10 @@ class Panel(Gtk.ApplicationWindow):
         self._page_margin = 44
         self._initial_row_mode = layout_mode_for_width(
             int_setting("window", "width", DEFAULT_WIDTH))
+        self._expected_stops = set()
+        self._update_info = None
+        self._update_check_running = False
+        self._destroyed = False
 
         if os.path.exists(ICON_PATH):
             try:
@@ -95,7 +105,9 @@ class Panel(Gtk.ApplicationWindow):
         # Do not paint a focus rectangle until the keyboard is actually used.
         self.set_focus_visible(False)
         self._refresh(initial=True)
+        GLib.idle_add(self._scroll_page_to_top)
         GLib.timeout_add_seconds(2, self._tick)
+        GLib.timeout_add(2500, self._startup_update_check)
 
         self.connect("key-press-event", self._on_key)
         self.connect("window-state-event", self._on_window_state)
@@ -109,6 +121,7 @@ class Panel(Gtk.ApplicationWindow):
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         scroller = Gtk.ScrolledWindow()
+        self.scroller = scroller
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=32)
         content.get_style_context().add_class("page")
@@ -118,6 +131,7 @@ class Panel(Gtk.ApplicationWindow):
         content.set_margin_bottom(0)
         self.page = content
         content.pack_start(self._build_header(), False, False, 0)
+        content.pack_start(self._build_notice(), False, False, 0)
         content.pack_start(self._build_modules(), False, False, 0)
         content.pack_start(self._build_tools(), False, False, 0)
         content.pack_start(self._build_console(), True, True, 0)
@@ -125,6 +139,12 @@ class Panel(Gtk.ApplicationWindow):
         scroller.add(content)
         outer.pack_start(scroller, True, True, 0)
         self.add(outer)
+
+    def _scroll_page_to_top(self):
+        adjustment = self.scroller.get_vadjustment()
+        if adjustment is not None:
+            adjustment.set_value(adjustment.get_lower())
+        return False
 
     def _build_header(self):
         box = Gtk.Box(spacing=16)
@@ -239,6 +259,75 @@ class Panel(Gtk.ApplicationWindow):
         self._update_theme_button()
         return box
 
+    def _build_notice(self):
+        box = Gtk.Box(spacing=12)
+        box.get_style_context().add_class("notice")
+        box.set_no_show_all(True)
+
+        icon = self._asset_image("download", 18)
+        if icon is not None:
+            icon.set_valign(Gtk.Align.CENTER)
+            box.pack_start(icon, False, False, 0)
+
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        text.set_valign(Gtk.Align.CENTER)
+        self.notice_label = Gtk.Label(label="", xalign=0)
+        self.notice_label.get_style_context().add_class("notice-text")
+        self.notice_sub = Gtk.Label(
+            label="The updater installs it in place and restarts the panel.",
+            xalign=0)
+        self.notice_sub.get_style_context().add_class("notice-sub")
+        text.pack_start(self.notice_label, False, False, 0)
+        text.pack_start(self.notice_sub, False, False, 0)
+        box.pack_start(text, True, True, 0)
+
+        later = Gtk.Button(label="Later")
+        later.get_style_context().add_class("btn")
+        later.get_style_context().add_class("sm")
+        later.get_style_context().add_class("ghost")
+        later.get_style_context().add_class("quiet")
+        later.set_relief(Gtk.ReliefStyle.NONE)
+        later.set_focus_on_click(False)
+        later.set_valign(Gtk.Align.CENTER)
+        later.set_tooltip_text("Hide this until a newer release appears")
+        later.connect("clicked", lambda *_: self._dismiss_update_notice())
+
+        update = Gtk.Button(label="Update now")
+        update.get_style_context().add_class("btn")
+        update.get_style_context().add_class("sm")
+        update.get_style_context().add_class("primary")
+        update.set_focus_on_click(False)
+        update.set_valign(Gtk.Align.CENTER)
+        update.set_tooltip_text("Install the latest release")
+        update.connect("clicked", lambda *_: self._install_update())
+
+        box.pack_start(later, False, False, 0)
+        box.pack_start(update, False, False, 0)
+        self.notice = box
+        return box
+
+    def _show_update_notice(self, info, force=False):
+        if not info or not info.get("newer"):
+            return
+        if not force and setting("updates", "skipped", "") == info.get("version"):
+            return
+        self._update_info = info
+        self.notice_label.set_text(updates.banner_text(info))
+        # The box starts with no-show-all so the first window show does not
+        # reveal an empty notice. Allow recursion again before showing it.
+        self.notice.set_no_show_all(False)
+        self.notice.show_all()
+
+    def _dismiss_update_notice(self):
+        version = (self._update_info or {}).get("version", "")
+        if version:
+            save_settings({("updates", "skipped"): version})
+        self.notice.hide()
+
+    def _install_update(self):
+        self.notice.hide()
+        self._open_updater()
+
     @staticmethod
     def _hairline():
         line = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
@@ -334,6 +423,7 @@ class Panel(Gtk.ApplicationWindow):
                       0.0 if centred else 1.0, 0.0)
 
     def _on_destroy(self, _widget):
+        self._destroyed = True
         width, height = self.get_size()
         if width <= 1 or height <= 1:
             return
@@ -670,6 +760,13 @@ class Panel(Gtk.ApplicationWindow):
         quit_btn.set_margin_start(8)
         quit_btn.connect("clicked", lambda *_: self.close())
 
+        settings_btn = Gtk.Button(label="Settings")
+        settings_btn.get_style_context().add_class("footlink")
+        settings_btn.set_relief(Gtk.ReliefStyle.NONE)
+        settings_btn.set_focus_on_click(False)
+        settings_btn.set_tooltip_text("Nickname, editor, theme and updates")
+        settings_btn.connect("clicked", lambda *_: self._open_settings())
+
         help_btn = Gtk.Button(label="Help")
         help_btn.get_style_context().add_class("footlink")
         help_btn.set_relief(Gtk.ReliefStyle.NONE)
@@ -687,6 +784,7 @@ class Panel(Gtk.ApplicationWindow):
 
         bar.pack_end(quit_btn, False, False, 0)
         bar.pack_end(help_btn, False, False, 0)
+        bar.pack_end(settings_btn, False, False, 0)
         bar.pack_end(update_btn, False, False, 0)
         return bar
 
@@ -779,23 +877,95 @@ class Panel(Gtk.ApplicationWindow):
             self.theme_btn.set_tooltip_text("Switch to dark theme")
 
     def _toggle_theme(self):
-        self.theme = "dark" if self.theme == "light" else "light"
+        self._set_theme("dark" if self.theme == "light" else "light")
+
+    def _set_theme(self, theme, save=True):
+        if theme not in PALETTES or theme == self.theme:
+            return
+        self.theme = theme
         self._apply_css()
         self._update_theme_button()
         self._refresh_tool_icons()
         for row in self.rows.values():
             row.set_theme(self.theme)
         self._update_state_glyph()
-        parser = load_settings()
-        if not parser.has_section("general"):
-            parser.add_section("general")
-        parser.set("general", "theme", self.theme)
+        if save:
+            save_settings({("general", "theme"): theme})
+
+    # -- updates and settings ----------------------------------------------
+
+    def _startup_update_check(self):
+        if bool_setting("updates", "enabled", True):
+            last = int_setting("updates", "last_check", 0)
+            if updates.check_due(last, int(time.time())):
+                self._check_updates(manual=False)
+        return False
+
+    def _check_updates(self, callback=None, manual=True):
+        """Look for a newer release on a worker thread.
+
+        Returns False when a check is already running. *callback* receives
+        the release information (or None when offline) on the main thread.
+        """
+        if self._update_check_running:
+            return False
+        self._update_check_running = True
+        if manual:
+            self._log("Checking for updates\u2026")
+
+        def work():
+            try:
+                info = updates.check_for_update()
+            except Exception:
+                info = None
+            GLib.idle_add(self._update_checked, info, callback, manual)
+
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def _update_checked(self, info, callback, manual):
+        self._update_check_running = False
+        if self._destroyed:
+            return False
+        save_settings({("updates", "last_check"): str(int(time.time()))})
+        if info is None:
+            if manual:
+                self._log("Could not check for updates.", "err")
+        elif info.get("newer"):
+            self._show_update_notice(info, force=manual)
+            if manual:
+                self._log(
+                    f"Update available: {info['version']}", "ok")
+        elif manual:
+            self._log("You are running the latest version.", "ok")
+        if callback is not None:
+            callback(info)
+        return False
+
+    def _open_settings(self):
+        dialog = SettingsDialog(
+            self,
+            repair=self._repair_setup,
+            check=self._check_updates,
+            on_saved=self._settings_saved,
+        )
         try:
-            os.makedirs(SETTINGS_DIR, exist_ok=True)
-            with open(SETTINGS_PATH, "w", encoding="utf-8") as handle:
-                parser.write(handle)
-        except OSError:
-            pass
+            while dialog.run() == Gtk.ResponseType.OK:
+                if dialog.save():
+                    self._log("Settings saved.")
+                    break
+        finally:
+            dialog.destroy()
+
+    def _settings_saved(self):
+        self._refresh_greeting()
+        theme = setting("general", "theme", "light")
+        if theme in PALETTES and theme != self.theme:
+            self._set_theme(theme, save=False)
+
+    @staticmethod
+    def _repair_setup():
+        return repair_permissions(APP_DIR, XAMPP_ROOT)
 
     # -- actions -----------------------------------------------------------
 
@@ -803,6 +973,7 @@ class Panel(Gtk.ApplicationWindow):
         return bool(read_pids(MODULES[0].markers))
 
     def _start(self, module):
+        self._expected_stops.discard(module.key)
         if self._status(module)[0]:
             self._log(f"{module.name} is already running.", "ok", module.key)
             self._refresh()
@@ -833,6 +1004,7 @@ class Panel(Gtk.ApplicationWindow):
         return sudo_run([XAMPP_CMD, module.start_cmd])
 
     def _stop(self, module):
+        self._expected_stops.add(module.key)
         if module.key == "mysql":
             self._run_async("Stopping MySQL", self._stop_mysql, module=module)
         else:
@@ -942,6 +1114,8 @@ class Panel(Gtk.ApplicationWindow):
         self._log(f"{label}: {'done' if ok else 'failed'}",
                   "ok" if ok else "err",
                   module.key if module is not None else "main")
+        if module is not None and not ok:
+            self._expected_stops.discard(module.key)
         self._set_busy(False)
         self._refresh_soon()
         return False
@@ -950,6 +1124,9 @@ class Panel(Gtk.ApplicationWindow):
         if self.busy:
             return
         self._set_busy(True)
+        for label, _argv, module in steps:
+            if module is not None and label.startswith("Stopping"):
+                self._expected_stops.add(module.key)
 
         def run():
             results = []
@@ -980,6 +1157,7 @@ class Panel(Gtk.ApplicationWindow):
         else:
             self._log("All operations completed.", "ok")
         self._set_busy(False)
+        self._expected_stops.clear()
         self._refresh_soon()
         return False
 
@@ -1010,6 +1188,7 @@ class Panel(Gtk.ApplicationWindow):
     def _refresh(self, initial=False):
         running_count = 0
         longest_uptime = None
+        busy = self.busy or any(row.busy for row in self.rows.values())
         self._syncing = True
         for key, row in self.rows.items():
             running, pids = self._status(row.module)
@@ -1046,17 +1225,28 @@ class Panel(Gtk.ApplicationWindow):
             changed = self.previous.get(key) != running
             if changed and not initial and key in self.previous:
                 row.flash(running)
+                expected = key in self._expected_stops
+                self._expected_stops.discard(key)
                 if running:
                     self._log(f"{row.module.name} started.", "ok",
                               row.module.key)
-                else:
+                elif expected or busy:
                     self._log(f"{row.module.name} stopped.", "stop",
                               row.module.key)
+                else:
+                    self._log(
+                        f"{row.module.name} stopped unexpectedly.", "err",
+                        row.module.key)
+                    notify(
+                        f"{row.module.name} stopped unexpectedly",
+                        "It may have crashed. Open the control panel to "
+                        "restart it.",
+                        ICON_PATH,
+                    )
             self.previous[key] = running
         self._syncing = False
 
         total = len(self.rows)
-        busy = self.busy or any(row.busy for row in self.rows.values())
         if busy:
             text = "Updating services\u2026"
         elif running_count == total:
@@ -1164,13 +1354,12 @@ class Panel(Gtk.ApplicationWindow):
     def _open_logs(self, module):
         if self._debounced(("logs", module.key)):
             return
-        for path in module_log_paths(module):
-            if os.path.isfile(path):
-                open_path(path)
-                self._log(f"Opened {path}")
-                return
-        self._log(f"No log file yet for {module.name}.", "err")
-        self._open_dir(os.path.join(XAMPP_ROOT, "logs"))
+        viewer = LogViewer(self, module.key)
+        self._log(f"Opened the {module.name} log viewer.")
+        try:
+            viewer.run()
+        finally:
+            viewer.destroy()
 
     def _open_shell(self):
         if os.path.isdir(XAMPP_ROOT) and open_terminal(XAMPP_ROOT):

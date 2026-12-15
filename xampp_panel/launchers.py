@@ -20,6 +20,23 @@ def open_url(url):
         pass
 
 
+def notify(title, body, icon=None):
+    """Show a desktop notification when the system offers one."""
+    command = shutil.which("notify-send")
+    if command is None:
+        return False
+    argv = [command, "-a", "XAMPP Control Panel"]
+    if icon:
+        argv.extend(("-i", icon))
+    argv.extend((title, body))
+    try:
+        subprocess.Popen(
+            argv, stdout=DEVNULL, stderr=DEVNULL, start_new_session=True)
+        return True
+    except OSError:
+        return False
+
+
 def _desktop_command(desktop_id):
     """Return the Exec command from a .desktop file, without field codes."""
     if not desktop_id:

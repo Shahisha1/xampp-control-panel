@@ -115,6 +115,10 @@ PY
 install -m 0755 "$HERE/packaging/askpass.sh" "$APP_DIR/askpass.sh"
 install -m 0755 "$HERE/packaging/xampp-mysql.sh" "$BIN_DIR/xampp-mysql"
 install -m 0755 "$HERE/update.sh" "$APP_DIR/update.sh"
+# Keep the privileged setup next to the app so the settings dialog can
+# repair missing sudo rules without the original source tree.
+install -m 0644 "$HERE/packaging/setup-system.sh" "$APP_DIR/setup-system.sh"
+install -m 0755 "$HERE/packaging/stop-mysql.sh" "$APP_DIR/stop-mysql.sh"
 
 say "Writing settings"
 if [ -f "$SETTINGS" ]; then

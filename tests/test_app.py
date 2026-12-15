@@ -4,6 +4,7 @@
 import importlib.util
 import os
 import sys
+import tempfile
 import unittest
 
 APP = os.path.join(
@@ -16,6 +17,9 @@ panel = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = panel
 spec.loader.exec_module(panel)
 
+from xampp_panel import app as app_module  # noqa: E402
+from xampp_panel import logs, settings as settings_module, updates  # noqa: E402
+
 
 class HelperTests(unittest.TestCase):
     def test_version_is_semver_like(self):
@@ -25,8 +29,9 @@ class HelperTests(unittest.TestCase):
 
     def test_code_is_split_into_a_package(self):
         folder = os.path.join(os.path.dirname(APP), "xampp_panel")
-        for name in ("app", "config", "icons", "launchers", "modules",
-                     "privileged", "settings", "system", "theme",
+        for name in ("app", "config", "icons", "launchers", "logs",
+                     "logview", "modules", "privileged", "settings",
+                     "settings_dialog", "system", "theme", "updates",
                      "widgets", "window"):
             self.assertTrue(
                 os.path.isfile(os.path.join(folder, name + ".py")), name)
@@ -137,7 +142,7 @@ class HelperTests(unittest.TestCase):
             for name in ("netstat", "shell", "mysql", "phpmyadmin",
                          "explorer", "files", "copy", "refresh",
                          "check", "minus", "external", "chevron-down",
-                         "chevron-up", "moon", "sun", "power"):
+                         "chevron-up", "moon", "sun", "power", "download"):
                 self.assertIsNotNone(
                     panel.asset_icon(name, theme, 20), (theme, name))
 
@@ -164,6 +169,95 @@ class HelperTests(unittest.TestCase):
         self.assertIn("releases/latest", updater)
         self.assertIn("gh release download", updater)
         self.assertIn("xampp-control-panel-$version.zip", updater)
+
+    def test_version_ordering_handles_double_digits(self):
+        self.assertTrue(updates.is_newer("1.10.0", "1.9.9"))
+        self.assertTrue(updates.is_newer("v1.5.0", "1.4.4"))
+        self.assertFalse(updates.is_newer("1.4.4", "1.4.4"))
+        self.assertFalse(updates.is_newer("1.4.3", "1.4.4"))
+        self.assertFalse(updates.is_newer("", "1.4.4"))
+        self.assertTrue(updates.is_newer("2", "1.9.9"))
+        self.assertFalse(updates.is_newer("1.4", "1.4.0"))
+
+    def test_update_check_interval(self):
+        now = 1_800_000_000
+        self.assertTrue(updates.check_due(0, now))
+        self.assertTrue(updates.check_due(now - updates.DAY - 1, now))
+        self.assertFalse(updates.check_due(now - 60, now))
+        self.assertFalse(updates.check_due(now + 60, now))
+
+    def test_update_banner_names_the_release(self):
+        text = updates.banner_text({"version": "9.9.9"})
+        self.assertIn("9.9.9", text)
+        self.assertIn(panel.__version__, text)
+
+    def test_log_filter_is_case_insensitive(self):
+        text = "Starting Apache\nAH00558 warning\nApache started"
+        self.assertEqual(
+            logs.filter_lines(text, "apache"),
+            "Starting Apache\nApache started")
+        self.assertEqual(logs.filter_lines(text, ""), text)
+        self.assertEqual(logs.filter_lines(text, "no-match"), "")
+
+    def test_log_tail_reads_the_end_of_the_file(self):
+        with tempfile.NamedTemporaryFile(
+                "w", suffix=".log", delete=False,
+                encoding="utf-8") as handle:
+            for number in range(10):
+                handle.write(f"line {number}\n")
+            path = handle.name
+        try:
+            tail = logs.read_tail(path, limit=3)
+            self.assertEqual(tail.splitlines(), ["line 7", "line 8", "line 9"])
+        finally:
+            os.unlink(path)
+        self.assertEqual(logs.read_tail("/no/such/log", 3), "")
+
+    def test_settings_round_trip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            old_dir = settings_module.SETTINGS_DIR
+            old_path = settings_module.SETTINGS_PATH
+            settings_module.SETTINGS_DIR = folder
+            settings_module.SETTINGS_PATH = os.path.join(
+                folder, "settings.ini")
+            try:
+                self.assertTrue(settings_module.save_settings({
+                    ("general", "nickname"): "tester",
+                    ("updates", "enabled"): "no",
+                }))
+                self.assertEqual(
+                    settings_module.setting("general", "nickname"), "tester")
+                self.assertFalse(
+                    settings_module.bool_setting("updates", "enabled", True))
+                self.assertTrue(settings_module.save_settings({
+                    ("updates", "enabled"): "yes",
+                }))
+                self.assertTrue(
+                    settings_module.bool_setting("updates", "enabled", False))
+            finally:
+                settings_module.SETTINGS_DIR = old_dir
+                settings_module.SETTINGS_PATH = old_path
+                settings_module.reload_settings()
+
+    def test_cli_service_names(self):
+        keys = [module.key for module in app_module.select_modules([])]
+        self.assertEqual(keys, ["apache", "mysql", "proftpd"])
+        self.assertEqual(
+            [module.key for module in app_module.select_modules(["httpd"])],
+            ["apache"])
+        self.assertEqual(
+            [module.key for module in app_module.select_modules(
+                ["mariadb", "ftp"])],
+            ["mysql", "proftpd"])
+        with self.assertRaises(ValueError):
+            app_module.select_modules(["nope"])
+
+    def test_installer_ships_the_repair_script(self):
+        with open(os.path.join(os.path.dirname(APP), "install.sh"),
+                  encoding="utf-8") as handle:
+            installer = handle.read()
+        self.assertIn("setup-system.sh", installer)
+        self.assertIn("stop-mysql.sh", installer)
 
     def test_bundled_fonts_exist(self):
         folder = os.path.join(os.path.dirname(APP), "assets", "fonts")
