@@ -1,6 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="610" height="48" viewBox="0 0 610 48" role="img" aria-label="Linux, GTK 3, Python and MIT License">
-<rect x="5" y="7" width="132" height="34" rx="17" fill="#17191e"/><rect x="2" y="4" width="132" height="34" rx="17" fill="#292c33" stroke="#353943"/><circle cx="20" cy="21" r="4" fill="#f07835"/><text x="32" y="25" fill="#e5e7ec" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="650">LINUX</text>
-<rect x="151" y="7" width="119" height="34" rx="17" fill="#17191e"/><rect x="148" y="4" width="119" height="34" rx="17" fill="#292c33" stroke="#353943"/><circle cx="166" cy="21" r="4" fill="#f07835"/><text x="178" y="25" fill="#e5e7ec" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="650">GTK 3</text>
-<rect x="284" y="7" width="132" height="34" rx="17" fill="#17191e"/><rect x="281" y="4" width="132" height="34" rx="17" fill="#292c33" stroke="#353943"/><circle cx="299" cy="21" r="4" fill="#f07835"/><text x="311" y="25" fill="#e5e7ec" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="650">PYTHON</text>
-<rect x="430" y="7" width="176" height="34" rx="17" fill="#17191e"/><rect x="427" y="4" width="176" height="34" rx="17" fill="#292c33" stroke="#353943"/><circle cx="445" cy="21" r="4" fill="#f07835"/><text x="457" y="25" fill="#e5e7ec" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="650">MIT LICENSE</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="610" height="64" viewBox="0 0 610 64"><g transform="translate(0,0)">
+<defs>
+ <filter id="soft" x="-30%" y="-45%" width="160%" height="190%">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+  <feOffset dx="4" dy="4" result="offset"/>
+  <feFlood flood-color="#11151b" flood-opacity="0.95" result="darkColor"/>
+  <feComposite in="darkColor" in2="offset" operator="in" result="darkShadow"/>
+  <feOffset in="blur" dx="-4" dy="-4" result="offset2"/>
+  <feFlood flood-color="#3b424e" flood-opacity="0.32" result="lightColor"/>
+  <feComposite in="lightColor" in2="offset2" operator="in" result="lightShadow"/>
+  <feMerge><feMergeNode in="darkShadow"/><feMergeNode in="lightShadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+ </filter>
+</defs>
+<g filter="url(#soft)">
+ <rect x="13" y="17" width="118" height="30" rx="8" fill="#252a33"/>
+</g>
+<circle cx="72" cy="27" r="0" fill="none"/>
+<text x="72" y="29" text-anchor="middle" dominant-baseline="middle" fill="#f07835" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800">L</text>
+<text x="72" y="39" text-anchor="middle" dominant-baseline="middle" fill="#e8edf5" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="750" letter-spacing=".75">LINUX</text>
+</g><g transform="translate(152,0)">
+<defs>
+ <filter id="soft" x="-30%" y="-45%" width="160%" height="190%">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+  <feOffset dx="4" dy="4" result="offset"/>
+  <feFlood flood-color="#11151b" flood-opacity="0.95" result="darkColor"/>
+  <feComposite in="darkColor" in2="offset" operator="in" result="darkShadow"/>
+  <feOffset in="blur" dx="-4" dy="-4" result="offset2"/>
+  <feFlood flood-color="#3b424e" flood-opacity="0.32" result="lightColor"/>
+  <feComposite in="lightColor" in2="offset2" operator="in" result="lightShadow"/>
+  <feMerge><feMergeNode in="darkShadow"/><feMergeNode in="lightShadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+ </filter>
+</defs>
+<g filter="url(#soft)">
+ <rect x="13" y="17" width="118" height="30" rx="8" fill="#252a33"/>
+</g>
+<circle cx="72" cy="27" r="0" fill="none"/>
+<text x="72" y="29" text-anchor="middle" dominant-baseline="middle" fill="#f07835" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800">G</text>
+<text x="72" y="39" text-anchor="middle" dominant-baseline="middle" fill="#e8edf5" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="750" letter-spacing=".75">GTK 3</text>
+</g><g transform="translate(304,0)">
+<defs>
+ <filter id="soft" x="-30%" y="-45%" width="160%" height="190%">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+  <feOffset dx="4" dy="4" result="offset"/>
+  <feFlood flood-color="#11151b" flood-opacity="0.95" result="darkColor"/>
+  <feComposite in="darkColor" in2="offset" operator="in" result="darkShadow"/>
+  <feOffset in="blur" dx="-4" dy="-4" result="offset2"/>
+  <feFlood flood-color="#3b424e" flood-opacity="0.32" result="lightColor"/>
+  <feComposite in="lightColor" in2="offset2" operator="in" result="lightShadow"/>
+  <feMerge><feMergeNode in="darkShadow"/><feMergeNode in="lightShadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+ </filter>
+</defs>
+<g filter="url(#soft)">
+ <rect x="9" y="17" width="126" height="30" rx="8" fill="#252a33"/>
+</g>
+<circle cx="72" cy="27" r="0" fill="none"/>
+<text x="72" y="29" text-anchor="middle" dominant-baseline="middle" fill="#f07835" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="800">Py</text>
+<text x="72" y="39" text-anchor="middle" dominant-baseline="middle" fill="#e8edf5" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="750" letter-spacing=".75">PYTHON</text>
+</g><g transform="translate(456,0)">
+<defs>
+ <filter id="soft" x="-30%" y="-45%" width="160%" height="190%">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+  <feOffset dx="4" dy="4" result="offset"/>
+  <feFlood flood-color="#11151b" flood-opacity="0.95" result="darkColor"/>
+  <feComposite in="darkColor" in2="offset" operator="in" result="darkShadow"/>
+  <feOffset in="blur" dx="-4" dy="-4" result="offset2"/>
+  <feFlood flood-color="#3b424e" flood-opacity="0.32" result="lightColor"/>
+  <feComposite in="lightColor" in2="offset2" operator="in" result="lightShadow"/>
+  <feMerge><feMergeNode in="darkShadow"/><feMergeNode in="lightShadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+ </filter>
+</defs>
+<g filter="url(#soft)">
+ <rect x="6" y="17" width="132" height="30" rx="8" fill="#252a33"/>
+</g>
+<circle cx="72" cy="27" r="0" fill="none"/>
+<text x="72" y="29" text-anchor="middle" dominant-baseline="middle" fill="#f07835" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800">M</text>
+<text x="72" y="39" text-anchor="middle" dominant-baseline="middle" fill="#e8edf5" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="750" letter-spacing=".75">MIT</text>
+</g></svg>
