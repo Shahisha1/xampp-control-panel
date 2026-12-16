@@ -21,6 +21,7 @@ class ToggleSwitch(Gtk.DrawingArea):
     HEIGHT = 32
     KNOB = 22
     TRAVEL = 24
+    DURATION = 0.24
 
     def __init__(self, theme="light", accent="blue"):
         super().__init__()
@@ -31,17 +32,20 @@ class ToggleSwitch(Gtk.DrawingArea):
         self._hover = False
         self._animation = None
         self._focus = False
+        self._pressed = False
         self.set_size_request(self.WIDTH, self.HEIGHT)
         self.set_valign(Gtk.Align.CENTER)
         self.set_can_focus(True)
         self.add_events(
             Gdk.EventMask.BUTTON_PRESS_MASK
+            | Gdk.EventMask.BUTTON_RELEASE_MASK
             | Gdk.EventMask.ENTER_NOTIFY_MASK
             | Gdk.EventMask.LEAVE_NOTIFY_MASK
             | Gdk.EventMask.KEY_PRESS_MASK
             | Gdk.EventMask.FOCUS_CHANGE_MASK)
         self.connect("draw", self._draw)
         self.connect("button-press-event", self._clicked)
+        self.connect("button-release-event", self._released)
         self.connect("key-press-event", self._key)
         self.connect("enter-notify-event", self._enter)
         self.connect("leave-notify-event", self._leave)
@@ -79,13 +83,18 @@ class ToggleSwitch(Gtk.DrawingArea):
 
     def _animate_to(self, target):
         self._stop_animation()
+        settings = Gtk.Settings.get_default()
+        if settings and not settings.get_property("gtk-enable-animations"):
+            self._offset = target
+            self.queue_draw()
+            return
         start = self._offset
         started = time.monotonic()
-        duration = 0.20
 
-        def step():
-            elapsed = min(1.0, (time.monotonic() - started) / duration)
-            eased = elapsed * elapsed * (3 - 2 * elapsed)
+        # Tied to the frame clock, so it moves once per screen refresh.
+        def step(*_args):
+            elapsed = min(1.0, (time.monotonic() - started) / self.DURATION)
+            eased = 1 - (1 - elapsed) ** 3
             self._offset = start + (target - start) * eased
             self.queue_draw()
             if elapsed >= 1.0:
@@ -93,11 +102,11 @@ class ToggleSwitch(Gtk.DrawingArea):
                 return False
             return True
 
-        self._animation = GLib.timeout_add(16, step)
+        self._animation = self.add_tick_callback(step)
 
     def _stop_animation(self):
         if self._animation is not None:
-            GLib.source_remove(self._animation)
+            self.remove_tick_callback(self._animation)
             self._animation = None
 
     def _toggle(self):
@@ -113,8 +122,14 @@ class ToggleSwitch(Gtk.DrawingArea):
         if event.button != 1 or not self.get_sensitive():
             return False
         self.grab_focus()
+        self._pressed = True
         self._toggle()
         return True
+
+    def _released(self, *_args):
+        self._pressed = False
+        self.queue_draw()
+        return False
 
     def _key(self, _widget, event):
         if event.keyval in (Gdk.KEY_space, Gdk.KEY_Return, Gdk.KEY_KP_Enter):
@@ -129,6 +144,7 @@ class ToggleSwitch(Gtk.DrawingArea):
 
     def _leave(self, *_args):
         self._hover = False
+        self._pressed = False
         self.queue_draw()
         return False
 
@@ -144,72 +160,76 @@ class ToggleSwitch(Gtk.DrawingArea):
 
     def _draw(self, _widget, ctx):
         palette = palette_for(self.theme, self.accent)
-        width = self.get_allocated_width()
-        height = self.get_allocated_height()
+        light = self.theme == "light"
+        # Draw at the design size, centred, even if GTK allocates more.
+        ctx.translate((self.get_allocated_width() - self.WIDTH) // 2,
+                      (self.get_allocated_height() - self.HEIGHT) // 2)
+        width, height = self.WIDTH, self.HEIGHT
         radius = height / 2
+        on = self._offset
 
-        # Track: the same surface colour, pressed in.
-        if self.active:
-            ctx.set_source_rgba(*_css_rgba(palette["switch_on"]))
-        elif self._hover:
-            ctx.set_source_rgba(*_css_rgba(palette["panel2"]))
-        else:
-            ctx.set_source_rgba(*_css_rgba(palette["panel"]))
+        def mix(first, second):
+            return tuple(a + (b - a) * on for a, b in zip(
+                _css_rgba(palette[first]), _css_rgba(palette[second])))
+
+        # Track: the colour follows the thumb as it slides.
+        off_track = "panel2" if self._hover else "panel"
+        ctx.set_source_rgba(*mix(off_track, "switch_on"))
         _rounded(ctx, 1, 1, width - 2, height - 2, radius - 1)
         ctx.fill()
 
-        # Inset shadow: dark top-left, light bottom-right, inside the track.
+        # Inset shadow that follows the pill: dark top-left, light
+        # bottom-right, built from a few soft layers.
         ctx.save()
         _rounded(ctx, 1, 1, width - 2, height - 2, radius - 1)
         ctx.clip()
-        ctx.set_line_width(4)
-        ctx.set_source_rgba(*_css_rgba(palette["ink"], 0.16))
-        ctx.arc(width / 2, height / 2, radius - 1.5,
-                math.pi * 0.75, math.pi * 1.75)
-        ctx.stroke()
-        ctx.set_source_rgba(1, 1, 1, 0.45 if self.theme == "light" else 0.06)
-        ctx.arc(width / 2, height / 2, radius - 1.5,
-                -math.pi * 0.25, math.pi * 0.75)
-        ctx.stroke()
+        dark = (0.035 if light else 0.12)
+        shine = (0.16 if light else 0.015)
+        for spread in (6, 4, 2):
+            ctx.set_line_width(spread)
+            ctx.set_source_rgba(*_css_rgba("#1a2532" if light else "#000000",
+                                           dark))
+            _rounded(ctx, 2, 2, width - 2, height - 2, radius - 1)
+            ctx.stroke()
+            ctx.set_source_rgba(1, 1, 1, shine)
+            _rounded(ctx, 0, 0, width - 2, height - 2, radius - 1)
+            ctx.stroke()
         ctx.restore()
 
-        # Thumb: raised off the track with two offset shadows.
-        knob_x = 5 + self.KNOB / 2 + self.TRAVEL * self._offset
+        # Thumb: raised off the track with a soft drop shadow.
+        knob = self.KNOB / 2 - (0.75 if self._pressed else 0)
+        knob_x = 5 + self.KNOB / 2 + self.TRAVEL * on
         knob_y = height / 2
-        dark_shadow = _css_rgba("#091018", 0.5)
-        light_shadow = _css_rgba("#9eacbe", 0.42)
-        ctx.set_source_rgba(
-            *(light_shadow if self.theme == "light" else dark_shadow))
-        ctx.arc(knob_x + 1.6, knob_y + 1.6, self.KNOB / 2, 0, 2 * math.pi)
+        for grow, alpha in ((3, 0.04), (2, 0.07), (1, 0.10)):
+            ctx.set_source_rgba(*_css_rgba("#091018",
+                                           alpha if light else alpha * 2.2))
+            ctx.arc(knob_x, knob_y + 1.5, knob + grow - 0.5, 0, 2 * math.pi)
+            ctx.fill()
+        ctx.set_source_rgba(*mix("panel", "accent"))
+        ctx.arc(knob_x, knob_y, knob, 0, 2 * math.pi)
         ctx.fill()
-        ctx.set_source_rgba(1, 1, 1, 0.75 if self.theme == "light" else 0.08)
-        ctx.arc(knob_x - 1.2, knob_y - 1.2, self.KNOB / 2, 0, 2 * math.pi)
-        ctx.fill()
+        ctx.set_line_width(1)
+        ctx.set_source_rgba(1, 1, 1, 0.6 if light else 0.10)
+        ctx.arc(knob_x, knob_y, knob - 0.5, 0, 2 * math.pi)
+        ctx.stroke()
 
-        colour = (palette["accent"] if self.active
-                  else palette["panel"])
-        ctx.set_source_rgba(*_css_rgba(colour))
-        ctx.arc(knob_x, knob_y, self.KNOB / 2, 0, 2 * math.pi)
-        ctx.fill()
-
-        # The design puts O / I in the thumb, in the mono face.
-        ctx.set_source_rgba(*_css_rgba(
-            palette["on_accent"] if self.active else palette["slider_off"]))
-        ctx.select_font_face(
-            "JetBrains Mono", 0, 1)
+        # The design puts O / I in the thumb; they cross-fade on the way.
+        ctx.select_font_face("JetBrains Mono", 0, 1)
         ctx.set_font_size(11)
-        glyph = "I" if self.active else "O"
-        extents = ctx.text_extents(glyph)
-        ctx.move_to(
-            knob_x - (extents.width / 2 + extents.x_bearing),
-            knob_y - (extents.height / 2 + extents.y_bearing))
-        ctx.show_text(glyph)
+        for glyph, colour, alpha in (("O", "slider_off", 1 - on),
+                                     ("I", "on_accent", on)):
+            ctx.set_source_rgba(*_css_rgba(palette[colour], alpha))
+            extents = ctx.text_extents(glyph)
+            ctx.move_to(
+                knob_x - (extents.width / 2 + extents.x_bearing),
+                knob_y - (extents.height / 2 + extents.y_bearing))
+            ctx.show_text(glyph)
 
         # The design's focus ring.
         if self._focus:
             ctx.set_source_rgba(*_css_rgba(palette["accent"], 0.55))
             ctx.set_line_width(2)
-            _rounded(ctx, 1.5, 1.5, width - 3, height - 3, radius - 1.5)
+            _rounded(ctx, 1, 1, width - 2, height - 2, radius - 1)
             ctx.stroke()
         return False
 
@@ -333,8 +353,8 @@ class ModuleRow:
         # A grid so the row can follow the design's container queries: one
         # line on a wide panel, actions dropping below the name on narrow ones.
         self.grid = Gtk.Grid()
-        self.grid.set_margin_top(12)
-        self.grid.set_margin_bottom(12)
+        self.grid.set_margin_top(14)
+        self.grid.set_margin_bottom(14)
         self.grid.set_margin_start(26)
         self.grid.set_margin_end(26)
         self.grid.set_hexpand(True)
@@ -377,8 +397,8 @@ class ModuleRow:
             if widget.get_parent() is self.grid:
                 self.grid.remove(widget)
         if mode == "wide":
-            self.grid.set_margin_top(12)
-            self.grid.set_margin_bottom(12)
+            self.grid.set_margin_top(14)
+            self.grid.set_margin_bottom(14)
             self.grid.set_margin_start(26)
             self.grid.set_margin_end(26)
             self.grid.set_column_spacing(28)
@@ -388,8 +408,8 @@ class ModuleRow:
             self.grid.attach(self.actions, 2, 0, 1, 1)
             self.grid.attach(self.switch, 3, 0, 1, 1)
         elif mode == "medium":
-            self.grid.set_margin_top(14)
-            self.grid.set_margin_bottom(14)
+            self.grid.set_margin_top(16)
+            self.grid.set_margin_bottom(16)
             self.grid.set_margin_start(26)
             self.grid.set_margin_end(26)
             self.grid.set_column_spacing(28)
@@ -399,8 +419,8 @@ class ModuleRow:
             self.grid.attach(self.switch, 2, 0, 1, 1)
             self.grid.attach(self.actions, 0, 1, 3, 1)
         else:
-            self.grid.set_margin_top(14)
-            self.grid.set_margin_bottom(14)
+            self.grid.set_margin_top(16)
+            self.grid.set_margin_bottom(16)
             self.grid.set_margin_start(22)
             self.grid.set_margin_end(22)
             self.grid.set_column_spacing(16)

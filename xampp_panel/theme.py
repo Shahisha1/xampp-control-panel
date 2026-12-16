@@ -183,6 +183,7 @@ headerbar button.winbtn {
     border-radius: 9px;
     color: $ink;
     font-size: 10pt;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 headerbar button.winbtn:hover {
     background-color: $panel2;
@@ -324,12 +325,12 @@ button.btn {
     border: 1px solid $card_line;
     border-radius: 14px;
     min-height: 38px;
-    padding: 0 16px;
+    padding: 0 18px;
     color: $ink;
     font-weight: 600;
     box-shadow: $neu_shadow_small;
     text-shadow: none;
-    transition: background-color 150ms ease, box-shadow 150ms ease;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 button.btn:hover {
     background-color: $panel2;
@@ -367,10 +368,10 @@ button.btn:disabled:hover {
 }
 button.btn.sm {
     min-height: 32px;
-    padding: 0 12px;
+    padding: 0 15px;
     font-size: 9.75pt;
 }
-button.btn.sm.trail { padding-right: 10px; }
+button.btn.sm.trail { padding-right: 13px; }
 button.btn.icon {
     min-width: 38px;
     min-height: 38px;
@@ -383,14 +384,14 @@ button.btn.sm.icon {
 }
 button.btn.lg {
     min-height: 40px;
-    padding: 0 20px;
+    padding: 0 24px;
     font-size: 10.5pt;
 }
 button.btn.ghost {
     background-color: transparent;
     border-color: transparent;
     color: $link;
-    padding: 0 10px;
+    padding: 0 13px;
     min-height: 32px;
     font-size: 9.75pt;
     box-shadow: none;
@@ -412,7 +413,7 @@ button.tool {
     color: $ink;
     font-weight: 600;
     box-shadow: $neu_shadow_small;
-    transition: background-color 150ms ease, box-shadow 150ms ease;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 button.tool:hover {
     background-color: $panel2;
@@ -432,10 +433,10 @@ button.footlink {
     border-radius: 10px;
     color: $link;
     min-height: 32px;
-    padding: 0 12px;
+    padding: 0 14px;
     font-size: 9.75pt;
     box-shadow: none;
-    transition: background-color 150ms ease;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 button.footlink:hover { background-color: $accent_soft; }
 button.footlink.quiet { color: $ink2; }
@@ -446,7 +447,7 @@ button.footlink.quiet:hover { background-color: $row_hover; color: $ink; }
 eventbox.svcrow {
     background-color: transparent;
     border-radius: 0;
-    transition: background-color 700ms ease;
+    transition: background-color 280ms ease;
 }
 eventbox.svcrow:hover { background-color: $row_hover; }
 eventbox.svcrow.flash-ok { background-color: $flash_ok; }
@@ -549,7 +550,7 @@ entry {
     padding: 0 12px;
     color: $ink;
     box-shadow: $neu_inset;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 entry:focus {
     border-color: $accent;
@@ -564,6 +565,7 @@ combobox button {
     padding: 0 12px;
     color: $ink;
     box-shadow: $neu_shadow_small;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 combobox button:hover { background-color: $panel2; }
 checkbutton { color: $ink; }
@@ -576,6 +578,7 @@ checkbutton check {
     min-height: 16px;
     box-shadow: $neu_inset;
     color: $on_accent;
+    transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 checkbutton check:checked {
     background-color: $accent;
@@ -608,7 +611,7 @@ button.menu-item {
     border-color: transparent;
     border-radius: 10px;
     color: $ink;
-    padding: 0 12px;
+    padding: 0 14px;
     min-height: 38px;
     font-size: 10.5pt;
     font-weight: 500;

@@ -1152,6 +1152,7 @@ class Panel(Gtk.ApplicationWindow):
         row = self.rows.get(module.key)
         if row is not None:
             row.set_busy(text)
+            row.switch.set_active(text.startswith("Starting"), animate=True)
 
     def _run_async(self, label, worker, module=None):
         if self.busy:
@@ -1282,8 +1283,10 @@ class Panel(Gtk.ApplicationWindow):
             row.set_state(running, ports_text, uptime_text, pid_text)
             row.set_admin(running and not self.busy and not row.busy)
             row.switch.set_sensitive(not self.busy and not row.busy)
-            if not row.busy and row.switch.get_active() != running:
-                row.switch.set_active(running)
+            # While a command runs, leave the thumb where the user put it.
+            if (not self.busy and not row.busy
+                    and row.switch.get_active() != running):
+                row.switch.set_active(running, animate=not initial)
 
             changed = self.previous.get(key) != running
             if changed and not initial and key in self.previous:
