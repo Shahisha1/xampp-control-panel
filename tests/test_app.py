@@ -141,16 +141,33 @@ class HelperTests(unittest.TestCase):
         for theme in ("light", "dark"):
             for name in ("netstat", "shell", "mysql", "phpmyadmin",
                          "explorer", "files", "copy", "refresh",
-                         "check", "minus", "external", "chevron-down",
-                         "chevron-up", "moon", "sun", "power", "download"):
+                         "check", "minus", "check-ok", "minus-off",
+                         "external", "chevron-down", "chevron-up",
+                         "moon", "sun", "power", "download"):
                 self.assertIsNotNone(
                     panel.asset_icon(name, theme, 20), (theme, name))
 
-    def test_palette_uses_the_design_values(self):
+    def test_palette_uses_the_neumorphism_values(self):
         css = panel.build_css("light")
-        self.assertIn("#085dc7", css)
-        self.assertIn("#f1f5fa", css)
-        self.assertIn("rgba(23, 34, 50, 0.13)", css)
+        self.assertIn("#1554b8", css)
+        self.assertIn("#e0e7f0", css)
+        self.assertIn("rgba(88, 100, 116, 0.14)", css)
+        self.assertIn("Manrope", css)
+
+    def test_neumorphism_fonts_are_bundled(self):
+        fonts = os.path.join(os.path.dirname(APP), "assets", "fonts")
+        for name in ("Manrope-Medium.ttf", "Manrope-Bold.ttf",
+                     "JetBrainsMono-Regular.ttf",
+                     "JetBrainsMono-SemiBold.ttf",
+                     "OFL-Manrope.txt", "OFL-JetBrainsMono.txt"):
+            self.assertTrue(os.path.isfile(os.path.join(fonts, name)), name)
+
+    def test_accent_presets_reach_the_stylesheet(self):
+        from xampp_panel import theme as theme_module
+        for theme in ("light", "dark"):
+            for accent in theme_module.ACCENT_NAMES:
+                colour = theme_module.ACCENTS[theme][accent]["accent"]
+                self.assertIn(colour, panel.build_css(theme, accent))
 
     def test_release_workflow_builds_the_archives(self):
         path = os.path.join(
@@ -222,11 +239,12 @@ class HelperTests(unittest.TestCase):
                 folder, "settings.ini")
             try:
                 self.assertTrue(settings_module.save_settings({
-                    ("general", "nickname"): "tester",
+                    ("general", "nickname"): "100% tester",
                     ("updates", "enabled"): "no",
                 }))
                 self.assertEqual(
-                    settings_module.setting("general", "nickname"), "tester")
+                    settings_module.setting("general", "nickname"),
+                    "100% tester")
                 self.assertFalse(
                     settings_module.bool_setting("updates", "enabled", True))
                 self.assertTrue(settings_module.save_settings({

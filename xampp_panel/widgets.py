@@ -6,25 +6,26 @@ import time
 from .gtk import Atk, Gdk, GLib, GObject, Gtk
 
 from .icons import asset_icon
-from .theme import PALETTES, _css_rgba, _rounded
+from .theme import _css_rgba, _rounded, palette_for
 
 
 class ToggleSwitch(Gtk.DrawingArea):
-    """The design's 48x28 switch, drawn directly so it matches pixel for pixel."""
+    """The Neumorphism switch: 56x32, inset track, raised thumb."""
 
     __gsignals__ = {
         "state-set": (GObject.SignalFlags.RUN_LAST, GObject.TYPE_BOOLEAN,
                       (GObject.TYPE_BOOLEAN,)),
     }
 
-    WIDTH = 48
-    HEIGHT = 28
-    KNOB = 20
-    TRAVEL = 20
+    WIDTH = 56
+    HEIGHT = 32
+    KNOB = 22
+    TRAVEL = 24
 
-    def __init__(self, theme="light"):
+    def __init__(self, theme="light", accent="blue"):
         super().__init__()
         self.theme = theme
+        self.accent = accent
         self.active = False
         self._offset = 0.0
         self._hover = False
@@ -66,8 +67,10 @@ class ToggleSwitch(Gtk.DrawingArea):
         self.get_accessible().notify_state_change(
             Atk.StateType.CHECKED, active)
 
-    def set_theme(self, theme):
+    def set_theme(self, theme, accent=None):
         self.theme = theme
+        if accent is not None:
+            self.accent = accent
         self.queue_draw()
 
     def set_sensitive(self, sensitive):
@@ -140,38 +143,69 @@ class ToggleSwitch(Gtk.DrawingArea):
         return False
 
     def _draw(self, _widget, ctx):
-        palette = PALETTES[self.theme]
+        palette = palette_for(self.theme, self.accent)
         width = self.get_allocated_width()
         height = self.get_allocated_height()
         radius = height / 2
 
-        # Track.
+        # Track: the same surface colour, pressed in.
         if self.active:
-            ctx.set_source_rgba(*_css_rgba(palette["accent"]))
+            ctx.set_source_rgba(*_css_rgba(palette["switch_on"]))
+        elif self._hover:
+            ctx.set_source_rgba(*_css_rgba(palette["panel2"]))
         else:
-            ctx.set_source_rgba(*_css_rgba(
-                palette["row_hover"] if self._hover else palette["panel2"]))
-        _rounded(ctx, 0.5, 0.5, width - 1, height - 1, radius - 0.5)
-        ctx.fill_preserve()
-        if not self.active:
-            ctx.set_source_rgba(*_css_rgba(palette["line_strong"]))
-            ctx.set_line_width(1)
-            ctx.stroke()
-        else:
-            ctx.new_path()
-
-        # Knob.
-        knob_x = 3 + self.KNOB / 2 + self.TRAVEL * self._offset
-        knob_y = height / 2
-        ctx.set_source_rgba(0, 0, 0, 0.18)
-        ctx.arc(knob_x, knob_y + 0.6, self.KNOB / 2, 0, 2 * math.pi)
+            ctx.set_source_rgba(*_css_rgba(palette["panel"]))
+        _rounded(ctx, 1, 1, width - 2, height - 2, radius - 1)
         ctx.fill()
-        colour = palette["on_accent"] if self.active else palette["slider_off"]
+
+        # Inset shadow: dark top-left, light bottom-right, inside the track.
+        ctx.save()
+        _rounded(ctx, 1, 1, width - 2, height - 2, radius - 1)
+        ctx.clip()
+        ctx.set_line_width(4)
+        ctx.set_source_rgba(*_css_rgba(palette["ink"], 0.16))
+        ctx.arc(width / 2, height / 2, radius - 1.5,
+                math.pi * 0.75, math.pi * 1.75)
+        ctx.stroke()
+        ctx.set_source_rgba(1, 1, 1, 0.45 if self.theme == "light" else 0.06)
+        ctx.arc(width / 2, height / 2, radius - 1.5,
+                -math.pi * 0.25, math.pi * 0.75)
+        ctx.stroke()
+        ctx.restore()
+
+        # Thumb: raised off the track with two offset shadows.
+        knob_x = 5 + self.KNOB / 2 + self.TRAVEL * self._offset
+        knob_y = height / 2
+        dark_shadow = _css_rgba("#091018", 0.5)
+        light_shadow = _css_rgba("#9eacbe", 0.42)
+        ctx.set_source_rgba(
+            *(light_shadow if self.theme == "light" else dark_shadow))
+        ctx.arc(knob_x + 1.6, knob_y + 1.6, self.KNOB / 2, 0, 2 * math.pi)
+        ctx.fill()
+        ctx.set_source_rgba(1, 1, 1, 0.75 if self.theme == "light" else 0.08)
+        ctx.arc(knob_x - 1.2, knob_y - 1.2, self.KNOB / 2, 0, 2 * math.pi)
+        ctx.fill()
+
+        colour = (palette["accent"] if self.active
+                  else palette["panel"])
         ctx.set_source_rgba(*_css_rgba(colour))
         ctx.arc(knob_x, knob_y, self.KNOB / 2, 0, 2 * math.pi)
         ctx.fill()
 
-        # The design's :focus-visible ring.
+        # The design puts O / I in the thumb, in the mono face.
+        ctx.set_source_rgba(*_css_rgba(
+            palette["on_accent"] if self.active else palette["slider_off"]))
+        ctx.select_font_face(
+            "JetBrains Mono", 0, 1)
+        ctx.set_font_size(11)
+        glyph = "I" if self.active else "O"
+        extents = ctx.text_extents(glyph)
+        ctx.move_to(
+            knob_x - (extents.width / 2 + extents.x_bearing),
+            knob_y - (extents.height / 2 + extents.y_bearing))
+        ctx.show_text(glyph)
+
+        # The design's focus ring.
         if self._focus:
             ctx.set_source_rgba(*_css_rgba(palette["accent"], 0.55))
             ctx.set_line_width(2)
@@ -207,14 +241,16 @@ def page_margin_for_width(width):
 class ModuleRow:
     """One service row: name and state, live values, actions and a switch."""
 
-    def __init__(self, module, theme="light", initial_mode="medium"):
+    def __init__(self, module, theme="light", initial_mode="medium",
+                 accent="blue"):
         self.module = module
         self.theme = theme
+        self.accent = accent
         self.running = False
         self.busy = False
 
         self.glyph = Gtk.Image()
-        pixbuf = asset_icon("minus", theme, 16)
+        pixbuf = asset_icon("minus-off", theme, 16)
         if pixbuf is not None:
             self.glyph.set_from_pixbuf(pixbuf)
         self.glyph.get_style_context().add_class("state-glyph")
@@ -237,6 +273,8 @@ class ModuleRow:
 
         statebox = Gtk.Box(spacing=6)
         statebox.set_valign(Gtk.Align.CENTER)
+        statebox.get_style_context().add_class("status")
+        self.state_chip = statebox
         statebox.pack_start(self.badge, False, False, 0)
         statebox.pack_start(self.state, False, False, 0)
 
@@ -288,15 +326,15 @@ class ModuleRow:
         actions.pack_start(self.config_btn, False, False, 0)
         actions.pack_start(self.logs_btn, False, False, 0)
 
-        self.switch = ToggleSwitch(theme)
+        self.switch = ToggleSwitch(theme, accent)
         self.switch.set_tooltip_text(f"Start or stop {module.name}")
         self.switch.get_accessible().set_name(f"{module.name} service")
 
         # A grid so the row can follow the design's container queries: one
         # line on a wide panel, actions dropping below the name on narrow ones.
         self.grid = Gtk.Grid()
-        self.grid.set_margin_top(14)
-        self.grid.set_margin_bottom(14)
+        self.grid.set_margin_top(12)
+        self.grid.set_margin_bottom(12)
         self.grid.set_margin_start(26)
         self.grid.set_margin_end(26)
         self.grid.set_hexpand(True)
@@ -339,8 +377,8 @@ class ModuleRow:
             if widget.get_parent() is self.grid:
                 self.grid.remove(widget)
         if mode == "wide":
-            self.grid.set_margin_top(14)
-            self.grid.set_margin_bottom(14)
+            self.grid.set_margin_top(12)
+            self.grid.set_margin_bottom(12)
             self.grid.set_margin_start(26)
             self.grid.set_margin_end(26)
             self.grid.set_column_spacing(28)
@@ -350,8 +388,8 @@ class ModuleRow:
             self.grid.attach(self.actions, 2, 0, 1, 1)
             self.grid.attach(self.switch, 3, 0, 1, 1)
         elif mode == "medium":
-            self.grid.set_margin_top(18)
-            self.grid.set_margin_bottom(18)
+            self.grid.set_margin_top(14)
+            self.grid.set_margin_bottom(14)
             self.grid.set_margin_start(26)
             self.grid.set_margin_end(26)
             self.grid.set_column_spacing(28)
@@ -361,8 +399,8 @@ class ModuleRow:
             self.grid.attach(self.switch, 2, 0, 1, 1)
             self.grid.attach(self.actions, 0, 1, 3, 1)
         else:
-            self.grid.set_margin_top(18)
-            self.grid.set_margin_bottom(18)
+            self.grid.set_margin_top(14)
+            self.grid.set_margin_bottom(14)
             self.grid.set_margin_start(22)
             self.grid.set_margin_end(22)
             self.grid.set_column_spacing(16)
@@ -423,10 +461,13 @@ class ModuleRow:
     def set_state(self, running, ports, uptime, pid):
         self.running = running
         context = self.state.get_style_context()
+        chip = self.state_chip.get_style_context()
         if running:
             context.add_class("running")
+            chip.add_class("running")
         else:
             context.remove_class("running")
+            chip.remove_class("running")
         if not self.busy:
             self.state.set_text("Running" if running else "Stopped")
             self._set_glyph()
@@ -441,13 +482,15 @@ class ModuleRow:
 
     def _set_glyph(self):
         pixbuf = asset_icon(
-            "check" if self.running else "minus", self.theme, 16)
+            "check-ok" if self.running else "minus-off", self.theme, 16)
         if pixbuf is not None:
             self.glyph.set_from_pixbuf(pixbuf)
 
-    def set_theme(self, theme):
+    def set_theme(self, theme, accent=None):
         self.theme = theme
-        self.switch.set_theme(theme)
+        if accent is not None:
+            self.accent = accent
+        self.switch.set_theme(theme, self.accent)
         self._set_glyph()
         pixbuf = asset_icon("external", theme, 14)
         if pixbuf is not None:

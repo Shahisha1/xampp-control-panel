@@ -6,8 +6,8 @@ configs, phpMyAdmin and `htdocs`.
 
 ![XAMPP Control Panel screenshot](screenshots/panel.png)
 
-It runs the real XAMPP binaries from `/opt/lampp` — no Wine — with light and
-dark themes.
+It runs the real XAMPP binaries from `/opt/lampp` — no Wine — with a soft
+neumorphic design in light and dark.
 
 ## Code layout
 
@@ -46,11 +46,11 @@ project/
 - Tools: Netstat, Shell, MySQL console, phpMyAdmin, localhost and htdocs.
 - A daily update check. A newer release shows an **Update now** notice; the
   updater validates, backs up, rolls back on failure and restarts the panel.
-- Settings dialog for nickname, editor, theme, XAMPP folder, updates and a
-  **Repair service setup** button.
+- Settings dialog for nickname, editor, theme, accent colour, console text
+  size, XAMPP folder, updates and a **Repair service setup** button.
 - A desktop notice when a service stops by itself.
-- Remembers theme and window size. Shortcuts: `F5` refresh, `Ctrl+L` clear,
-  `Ctrl+Q` quit.
+- Remembers theme, accent, console size and window size. Shortcuts: `F5`
+  refresh, `Ctrl+L` clear, `Ctrl+Q` quit.
 
 ## Requirements
 
@@ -116,13 +116,15 @@ whether a newer release exists without opening the window.
 
 ## Settings
 
-Click **Settings** in the footer to change the nickname, editor, theme, XAMPP
-folder and update checks. The same values live in
-`~/.config/xampp-control-panel/settings.ini`:
+Click **Settings** in the footer to change the nickname, editor, theme, accent
+colour, console text size, XAMPP folder and update checks. The same values live
+in `~/.config/xampp-control-panel/settings.ini`:
 
 ```ini
 [general]
 theme = dark
+accent = blue
+console_size = medium
 nickname = coder
 editor = code
 xampp_root = /opt/lampp
@@ -133,8 +135,10 @@ last_check = 1797313678
 skipped = 1.4.4
 ```
 
-`theme` is `light` or `dark`. `nickname` is the name in the greeting. `editor`
-sets the program used by the Config buttons, for example `code` or `kate`.
+`theme` is `light` or `dark`. `accent` is `blue`, `teal`, `violet` or `rose`.
+`console_size` is `small`, `medium` or `large`. `nickname` is the name in the
+greeting. `editor` sets the program used by the Config buttons, for example
+`code` or `kate`.
 
 The greeting follows the clock: morning until noon, afternoon until 17:00,
 evening until 21:00, night after that. It updates while the window stays open.
@@ -174,8 +178,9 @@ Removes the app, menu entry and privileged helpers. XAMPP is not touched.
 
 MIT. See [LICENSE](LICENSE).
 
-The bundled IBM Plex fonts are © IBM Corp., licensed under the SIL Open Font
-License 1.1; see [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt).
+The bundled IBM Plex fonts are © IBM Corp., and Manrope and JetBrains Mono are
+licensed under the SIL Open Font License 1.1. See
+[`assets/fonts/`](assets/fonts/) for the licence files.
 
 XAMPP is a trademark of Apache Friends. This project is independent and not
 affiliated with or endorsed by Apache Friends.

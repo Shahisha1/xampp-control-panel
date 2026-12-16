@@ -53,7 +53,10 @@ from .system import (
     wait_for_exit,
     xampp_version,
 )
-from .theme import PALETTES, _css_rgba, _rounded, build_css
+from .theme import (
+    ACCENTS, CONSOLE_SIZES, PALETTES, _css_rgba, _rounded, build_css,
+    palette_for,
+)
 from .widgets import (
     ModuleRow, layout_mode_for_width, page_margin_for_width,
 )
@@ -80,6 +83,12 @@ class Panel(Gtk.ApplicationWindow):
         self.theme = setting("general", "theme", "light")
         if self.theme not in PALETTES:
             self.theme = "light"
+        self.accent = setting("general", "accent", "blue")
+        if self.accent not in ACCENTS[self.theme]:
+            self.accent = "blue"
+        self.console_size = setting("general", "console_size", "medium")
+        if self.console_size not in CONSOLE_SIZES:
+            self.console_size = "medium"
         self._css_provider = None
         self.console_collapsed = False
         self.tool_icons = []
@@ -123,21 +132,25 @@ class Panel(Gtk.ApplicationWindow):
         scroller = Gtk.ScrolledWindow()
         self.scroller = scroller
         scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=32)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=13)
         content.get_style_context().add_class("page")
         content.set_margin_start(self._page_margin)
         content.set_margin_end(self._page_margin)
-        content.set_margin_top(28)
-        content.set_margin_bottom(0)
+        content.set_margin_top(18)
+        content.set_margin_bottom(12)
         self.page = content
         content.pack_start(self._build_header(), False, False, 0)
         content.pack_start(self._build_notice(), False, False, 0)
         content.pack_start(self._build_modules(), False, False, 0)
         content.pack_start(self._build_tools(), False, False, 0)
         content.pack_start(self._build_console(), True, True, 0)
-        content.pack_start(self._build_footer(), False, False, 0)
         scroller.add(content)
         outer.pack_start(scroller, True, True, 0)
+        # The footer stays put. Only the page above it scrolls.
+        self.footer = self._build_footer()
+        self.footer.set_margin_start(self._page_margin)
+        self.footer.set_margin_end(self._page_margin)
+        outer.pack_start(self.footer, False, False, 0)
         self.add(outer)
 
     def _scroll_page_to_top(self):
@@ -151,7 +164,7 @@ class Panel(Gtk.ApplicationWindow):
         box.set_margin_top(4)
         box.set_margin_bottom(2)
 
-        icon = load_icon(48)
+        icon = load_icon(52)
         if icon is not None:
             icon.set_valign(Gtk.Align.CENTER)
             box.pack_start(icon, False, False, 0)
@@ -168,11 +181,13 @@ class Panel(Gtk.ApplicationWindow):
         title = Gtk.Label(label=version_text, xalign=0)
         title.get_style_context().add_class("page-title")
 
-        state = Gtk.Box(spacing=7)
+        state = Gtk.Box(spacing=6)
         state.set_valign(Gtk.Align.CENTER)
+        state.get_style_context().add_class("status")
+        self.summary_chip = state
 
         self.state_glyph = Gtk.Image()
-        pixbuf = asset_icon("minus", self.theme, 16)
+        pixbuf = asset_icon("minus-off", self.theme, 16)
         if pixbuf is not None:
             self.state_glyph.set_from_pixbuf(pixbuf)
         self.state_glyph.get_style_context().add_class("summary-glyph")
@@ -191,11 +206,15 @@ class Panel(Gtk.ApplicationWindow):
 
         state.pack_start(self.state_badge, False, False, 0)
         state.pack_start(self.state_label, False, False, 0)
-        state.pack_start(self.uptime_label, False, False, 0)
+
+        summary_row = Gtk.Box(spacing=7)
+        summary_row.set_valign(Gtk.Align.CENTER)
+        summary_row.pack_start(state, False, False, 0)
+        summary_row.pack_start(self.uptime_label, False, False, 0)
 
         titles.pack_start(self.greet, False, False, 0)
         titles.pack_start(title, False, False, 0)
-        titles.pack_start(state, False, False, 0)
+        titles.pack_start(summary_row, False, False, 0)
         box.pack_start(titles, True, True, 0)
 
         actions = Gtk.Box(spacing=8)
@@ -415,6 +434,8 @@ class Panel(Gtk.ApplicationWindow):
         self._page_margin = margin
         self.page.set_margin_start(margin)
         self.page.set_margin_end(margin)
+        self.footer.set_margin_start(margin)
+        self.footer.set_margin_end(margin)
         # Narrow windows keep the design's flush-left tool labels. On a wide
         # window the tiles are much larger than their labels, so centre them.
         centred = width >= 1400
@@ -443,7 +464,7 @@ class Panel(Gtk.ApplicationWindow):
             pass
 
     def _build_modules(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
 
         head = Gtk.Box(spacing=8)
         heading = Gtk.Label(label="Services", xalign=0)
@@ -455,7 +476,8 @@ class Panel(Gtk.ApplicationWindow):
         panel.get_style_context().add_class("panel")
 
         for index, module in enumerate(MODULES):
-            row = ModuleRow(module, self.theme, self._initial_row_mode)
+            row = ModuleRow(
+                module, self.theme, self._initial_row_mode, self.accent)
             self.rows[module.key] = row
 
             if index:
@@ -476,7 +498,7 @@ class Panel(Gtk.ApplicationWindow):
         return wrapper
 
     def _build_tools(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
 
         head = Gtk.Box(spacing=8)
         heading = Gtk.Label(label="Tools", xalign=0)
@@ -484,7 +506,7 @@ class Panel(Gtk.ApplicationWindow):
         head.pack_start(heading, False, False, 0)
         wrapper.pack_start(head, False, False, 0)
 
-        panel = Gtk.Box(spacing=2)
+        panel = Gtk.Box(spacing=6)
         panel.set_homogeneous(True)
         panel.get_style_context().add_class("panel")
         panel.get_style_context().add_class("tools")
@@ -522,13 +544,14 @@ class Panel(Gtk.ApplicationWindow):
         button.set_focus_on_click(False)
         button.set_tooltip_text(tip)
 
-        content = Gtk.Box(spacing=9)
+        content = Gtk.Box(spacing=7)
         content.set_valign(Gtk.Align.CENTER)
         content.set_halign(Gtk.Align.START)
-        image = self._asset_image(icon, 20)
+        image = self._asset_image(icon, 18)
         if image is not None:
             content.pack_start(image, False, False, 0)
         text = Gtk.Label(label=label)
+        text.set_ellipsize(Pango.EllipsizeMode.END)
         text.get_style_context().add_class("tool")
         content.pack_start(text, False, False, 0)
         # Gtk.Alignment keeps tile content flush left like the design.  It is
@@ -544,8 +567,9 @@ class Panel(Gtk.ApplicationWindow):
         return button
 
     def _build_console(self):
-        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        wrapper = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         wrapper.set_vexpand(True)
+        self.console_wrapper = wrapper
 
         head = Gtk.Box(spacing=6)
         heading = Gtk.Label(label="Console", xalign=0)
@@ -631,7 +655,7 @@ class Panel(Gtk.ApplicationWindow):
         self.console_scroller.get_style_context().add_class("console-scroll")
         self.console_scroller.set_policy(
             Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-        self.console_scroller.set_size_request(-1, 176)
+        self.console_scroller.set_size_request(-1, 120)
         self.console_scroller.add(self.logview)
 
         self.console_stack = Gtk.Stack()
@@ -715,7 +739,7 @@ class Panel(Gtk.ApplicationWindow):
     def _draw_console_mask(self, area, ctx, top):
         width = area.get_allocated_width()
         height = area.get_allocated_height()
-        base = _css_rgba(PALETTES[self.theme]["con_bg"])
+        base = _css_rgba(palette_for(self.theme, self.accent)["con_bg"])
         if top:
             gradient = cairo.LinearGradient(0, 0, 0, height)
             gradient.add_color_stop_rgba(0, *base)
@@ -792,16 +816,30 @@ class Panel(Gtk.ApplicationWindow):
         self.console_collapsed = not self.console_collapsed
         if self.console_collapsed:
             self._update_peek()
-            self.console_scroller.hide()
+            # Hide the whole body, not one stack child: the GTK stack keeps
+            # ownership of its children's visibility, so showing the scroller
+            # alone would not bring the console back.
+            self.console_overlay.hide()
+            self.console_wrapper.set_vexpand(False)
+            self.console_wrapper.set_size_request(-1, 42)
             self.peekbar.show_all()
             self.peekbar.show()
             self.collapse_btn.set_tooltip_text("Show console output")
             self.collapse_btn.get_accessible().set_name("Show console output")
         else:
             self.peekbar.hide()
+            self.console_wrapper.set_size_request(-1, -1)
+            self.console_wrapper.set_vexpand(True)
+            self.console_overlay.show()
+            self.console_stack.show()
             self.console_scroller.show()
+            has_output = self.logbuf.get_char_count() > 0
+            self.console_stack.set_visible_child_name(
+                "log" if has_output else "empty")
             self.collapse_btn.set_tooltip_text("Hide console output")
             self.collapse_btn.get_accessible().set_name("Hide console output")
+        self.console_wrapper.queue_resize()
+        self.page.queue_resize()
         self._update_collapse_icon()
 
     def _update_peek(self):
@@ -820,7 +858,7 @@ class Panel(Gtk.ApplicationWindow):
     def _style_log_tags(self):
         if not hasattr(self, "log_tags"):
             return
-        palette = PALETTES[self.theme]
+        palette = palette_for(self.theme, self.accent)
         for name in ("ts", "mod", "stop"):
             self.log_tags[name].set_property("foreground", palette["con_dim"])
         self.log_tags["ok"].set_property("foreground", palette["con_ok"])
@@ -855,7 +893,8 @@ class Panel(Gtk.ApplicationWindow):
 
     def _update_state_glyph(self):
         pixbuf = asset_icon(
-            "check" if self.state_running else "minus", self.theme, 16)
+            "check-ok" if self.state_running else "minus-off",
+            self.theme, 16)
         if pixbuf is not None:
             self.state_glyph.set_from_pixbuf(pixbuf)
 
@@ -879,6 +918,24 @@ class Panel(Gtk.ApplicationWindow):
     def _toggle_theme(self):
         self._set_theme("dark" if self.theme == "light" else "light")
 
+    def _set_accent(self, accent, save=True):
+        if accent not in ACCENTS[self.theme] or accent == self.accent:
+            return
+        self.accent = accent
+        self._apply_css()
+        for row in self.rows.values():
+            row.set_theme(self.theme, self.accent)
+        if save:
+            save_settings({("general", "accent"): accent})
+
+    def _set_console_size(self, size, save=True):
+        if size not in CONSOLE_SIZES or size == self.console_size:
+            return
+        self.console_size = size
+        self._apply_css()
+        if save:
+            save_settings({("general", "console_size"): size})
+
     def _set_theme(self, theme, save=True):
         if theme not in PALETTES or theme == self.theme:
             return
@@ -887,7 +944,7 @@ class Panel(Gtk.ApplicationWindow):
         self._update_theme_button()
         self._refresh_tool_icons()
         for row in self.rows.values():
-            row.set_theme(self.theme)
+            row.set_theme(self.theme, self.accent)
         self._update_state_glyph()
         if save:
             save_settings({("general", "theme"): theme})
@@ -960,8 +1017,14 @@ class Panel(Gtk.ApplicationWindow):
     def _settings_saved(self):
         self._refresh_greeting()
         theme = setting("general", "theme", "light")
+        accent = setting("general", "accent", "blue")
+        size = setting("general", "console_size", "medium")
         if theme in PALETTES and theme != self.theme:
             self._set_theme(theme, save=False)
+        if accent != self.accent:
+            self._set_accent(accent, save=False)
+        if size != self.console_size:
+            self._set_console_size(size, save=False)
 
     @staticmethod
     def _repair_setup():
@@ -1272,6 +1335,11 @@ class Panel(Gtk.ApplicationWindow):
             self.state_spinner.stop()
             self.state_badge.set_visible_child_name("glyph")
         self.state_running = running_count == total
+        chip = self.summary_chip.get_style_context()
+        if self.state_running:
+            chip.add_class("running")
+        else:
+            chip.remove_class("running")
         self._update_state_glyph()
 
         self.start_all_btn.set_sensitive(
@@ -1495,13 +1563,19 @@ class Panel(Gtk.ApplicationWindow):
         self._last_log = (timestamp, module, message)
         self.console_stack.set_visible_child_name("log")
         if not self.console_collapsed:
-            self.logview.scroll_to_iter(
-                self.logbuf.get_end_iter(), 0.0, False, 0, 0)
+            # The scroller has no size until the window is shown, so scroll
+            # once more on the next idle turn.
+            GLib.idle_add(self._scroll_console_to_end)
         has_text = self.logbuf.get_char_count() > 0
         self.copy_btn.set_sensitive(has_text)
         self.clear_btn.set_sensitive(has_text)
         if self.console_collapsed:
             self._update_peek()
+
+    def _scroll_console_to_end(self):
+        self.logview.scroll_to_iter(
+            self.logbuf.get_end_iter(), 0.0, False, 0, 0)
+        return False
 
     def _log_output(self, text):
         if not text:
@@ -1547,18 +1621,23 @@ class Panel(Gtk.ApplicationWindow):
         return False
 
     def _apply_css(self):
+        # The panel paints every surface itself, so GTK's own dark switch is
+        # always off. Setting it once avoids a re-theme pass on every change.
         settings = Gtk.Settings.get_default()
-        if settings is not None:
+        if (settings is not None
+                and settings.get_property("gtk-application-prefer-dark-theme")):
             settings.set_property("gtk-application-prefer-dark-theme", False)
-        screen = Gdk.Screen.get_default()
         if self._css_provider is None:
             self._css_provider = Gtk.CssProvider()
+            screen = Gdk.Screen.get_default()
             if screen is not None:
                 Gtk.StyleContext.add_provider_for_screen(
                     screen, self._css_provider,
                     Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        # Replacing the provider's contents invalidates every style itself.
+        # Calling reset_widgets() here would repaint with GTK's default theme
+        # first, which is the light flash on a theme switch.
         self._css_provider.load_from_data(
-            build_css(self.theme).encode("utf-8"))
-        if screen is not None:
-            Gtk.StyleContext.reset_widgets(screen)
+            build_css(
+                self.theme, self.accent, self.console_size).encode("utf-8"))
         self._style_log_tags()

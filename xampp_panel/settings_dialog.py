@@ -11,6 +11,7 @@ from .settings import (
     bool_setting, save_settings, setting,
 )
 from .system import XAMPP_ROOT
+from .theme import ACCENT_NAMES, CONSOLE_SIZES
 
 
 def _section(title, subtitle=""):
@@ -113,6 +114,28 @@ class SettingsDialog(Gtk.Dialog):
         general.pack_start(_field(
             "Theme", self.theme_combo,
             "Applies to the whole window."), False, False, 0)
+
+        self.accent_combo = Gtk.ComboBoxText()
+        for key, label in ACCENT_NAMES.items():
+            self.accent_combo.append(key, label)
+        accent = setting("general", "accent", "blue")
+        self.accent_combo.set_active_id(
+            accent if accent in ACCENT_NAMES else "blue")
+        general.pack_start(_field(
+            "Accent", self.accent_combo,
+            "Used for buttons, links and highlights."), False, False, 0)
+
+        self.console_combo = Gtk.ComboBoxText()
+        for key, label in (("small", "Small"), ("medium", "Medium"),
+                           ("large", "Large")):
+            self.console_combo.append(key, label)
+        size = setting("general", "console_size", "medium")
+        self.console_combo.set_active_id(
+            size if size in CONSOLE_SIZES else "medium")
+        general.pack_start(_field(
+            "Console text", self.console_combo,
+            "Size of the log text and the collapsed preview."),
+            False, False, 0)
         body.pack_start(general, False, False, 0)
 
         updates = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
@@ -210,6 +233,9 @@ class SettingsDialog(Gtk.Dialog):
             ("general", "nickname"): self.nickname.get_text().strip(),
             ("general", "editor"): self.editor.get_text().strip(),
             ("general", "theme"): self.theme_combo.get_active_id() or "light",
+            ("general", "accent"): self.accent_combo.get_active_id() or "blue",
+            ("general", "console_size"):
+                self.console_combo.get_active_id() or "medium",
             ("general", "xampp_root"): root,
             ("updates", "enabled"):
                 "yes" if self.auto_updates.get_active() else "no",

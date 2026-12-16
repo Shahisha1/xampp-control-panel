@@ -6,55 +6,158 @@ from string import Template
 
 
 PALETTES = {
-    # Values converted from the design's OKLCH palette to sRGB.
+    # Neumorphism. Every value is converted from the design reference's
+    # OKLCH tokens, so the panel matches the mockup in both themes.
     "light": {
-        "bg": "#f1f5fa", "panel": "#fcfeff", "panel2": "#ecf1f7",
-        "ink": "#172232", "ink2": "#4e5969",
-        "line": "rgba(23, 34, 50, 0.13)", "line_strong": "rgba(23, 34, 50, 0.26)",
-        "accent": "#085dc7", "accent_hover": "#0a52ac",
-        "accent_soft": "rgba(8, 93, 199, 0.10)", "on_accent": "#fafcff",
-        "ok": "#006b39", "bad": "#b32322",
-        "switch_off": "#ecf1f7", "slider_off": "#4e5969",
-        "con_bg": "#121d2d", "con_ink": "#e0e5ed",
-        "con_dim": "#99a6b8", "con_ok": "#6ad895", "con_bad": "#ff958a",
-        "flash_ok": "#e2f2e9", "flash_err": "#fbe7e5",
-        "row_hover": "#f5f8fc",
-        "inset": "inset 0 1px 0 rgba(255, 255, 255, 0.6)",
-        "shadow": ("0 1px 1px rgba(23, 34, 50, 0.05), "
-                   "0 2px 5px rgba(23, 34, 50, 0.05), "
-                   "0 10px 24px rgba(23, 34, 50, 0.12)"),
+        "bg": "#e0e7f0", "panel": "#e0e7f0", "panel2": "#e5ecf5",
+        "ink": "#1a2532", "ink2": "#3d4958",
+        "line": "rgba(88, 100, 116, 0.14)",
+        "line_strong": "rgba(61, 73, 88, 0.35)",
+        "card_line": "rgba(255, 255, 255, 0.35)",
+        "accent": "#1554b8", "accent_hover": "#1f5dc2",
+        "accent_press": "#0548ab",
+        "accent_soft": "rgba(21, 84, 184, 0.14)", "on_accent": "#fcfcfc",
+        "link": "#0a46a2",
+        "ok": "#00521f", "bad": "#a62b28", "off": "#3d4958",
+        "off_line": "rgba(61, 73, 88, 0.50)", "slider_off": "#3d4958",
+        "row_hover": "rgba(255, 255, 255, 0.45)",
+        "flash_ok": "#dcebe2", "flash_err": "#f2dedd",
+        "neu_shadow": ("10px 10px 24px rgba(158, 172, 190, 0.6), "
+                       "-10px -10px 24px rgba(253, 255, 255, 0.95)"),
+        "neu_shadow_small": ("5px 5px 11px rgba(158, 172, 190, 0.6), "
+                             "-5px -5px 11px rgba(253, 255, 255, 0.95)"),
+        "neu_shadow_hover": ("7px 7px 15px rgba(158, 172, 190, 0.6), "
+                             "-7px -7px 15px rgba(253, 255, 255, 0.95)"),
+        "neu_inset": ("inset 3px 3px 7px rgba(158, 172, 190, 0.6), "
+                      "inset -3px -3px 7px rgba(253, 255, 255, 0.95)"),
+        "con_bg": "#e4eaf1", "con_ink": "#22303f", "con_dim": "#5b6777",
+        "con_ok": "#006b2a", "con_bad": "#a62b28",
+        "con_shadow": ("inset 5px 5px 10px rgba(158, 172, 190, 0.55), "
+                       "inset -5px -5px 10px rgba(253, 255, 255, 0.9)"),
     },
     "dark": {
-        "bg": "#0e141d", "panel": "#19212c", "panel2": "#232d3c",
-        "ink": "#e7ebf2", "ink2": "#abb5c5",
-        "line": "rgba(231, 235, 242, 0.11)", "line_strong": "rgba(231, 235, 242, 0.22)",
-        "accent": "#76acfc", "accent_hover": "#8fbcfd",
-        "accent_soft": "rgba(118, 172, 252, 0.14)", "on_accent": "#0a1628",
-        "ok": "#6cd092", "bad": "#ff958a",
-        "switch_off": "#232d3c", "slider_off": "#abb5c5",
-        "con_bg": "#060b14", "con_ink": "#e0e5ed",
-        "con_dim": "#99a6b8", "con_ok": "#6ad895", "con_bad": "#ff958a",
-        "flash_ok": "#1b3327", "flash_err": "#3a2222",
-        "row_hover": "#1f2834",
-        "inset": "inset 0 1px 0 rgba(255, 255, 255, 0.06)",
-        "shadow": ("0 1px 1px rgba(4, 10, 20, 0.35), "
-                   "0 2px 5px rgba(4, 10, 20, 0.25), "
-                   "0 12px 28px rgba(4, 10, 20, 0.55)"),
+        "bg": "#212831", "panel": "#212831", "panel2": "#272e38",
+        "ink": "#e7ecf2", "ink2": "#afb8c4",
+        "line": "rgba(213, 223, 235, 0.14)",
+        "line_strong": "rgba(213, 223, 235, 0.25)",
+        "card_line": "rgba(255, 255, 255, 0.05)",
+        "accent": "#87bafd", "accent_hover": "#98c7ff",
+        "accent_press": "#74a7e8",
+        "accent_soft": "rgba(135, 186, 253, 0.16)", "on_accent": "#091628",
+        "link": "#98c7ff",
+        "ok": "#86e79c", "bad": "#ff958a", "off": "#afb8c4",
+        "off_line": "rgba(213, 223, 235, 0.50)", "slider_off": "#afb8c4",
+        "row_hover": "rgba(255, 255, 255, 0.05)",
+        "flash_ok": "#1e3326", "flash_err": "#3a2222",
+        "neu_shadow": ("10px 10px 24px rgba(9, 16, 24, 0.85), "
+                       "-10px -10px 24px rgba(57, 64, 74, 0.7)"),
+        "neu_shadow_small": ("5px 5px 11px rgba(9, 16, 24, 0.85), "
+                             "-5px -5px 11px rgba(57, 64, 74, 0.7)"),
+        "neu_shadow_hover": ("7px 7px 15px rgba(9, 16, 24, 0.85), "
+                             "-7px -7px 15px rgba(57, 64, 74, 0.7)"),
+        "neu_inset": ("inset 3px 3px 7px rgba(9, 16, 24, 0.85), "
+                      "inset -3px -3px 7px rgba(57, 64, 74, 0.7)"),
+        "con_bg": "#10171f", "con_ink": "#eaeff5", "con_dim": "#afb8c4",
+        "con_ok": "#75df8f", "con_bad": "#ff958a",
+        "con_shadow": ("inset 5px 5px 10px rgba(2, 6, 13, 0.8), "
+                       "inset -3px -3px 8px rgba(49, 57, 66, 0.5)"),
     },
 }
 
+# Accent presets. Each one uses a single hue. `switch_on` is the pale track
+# the design uses when a service is on.
+ACCENT_NAMES = {
+    "blue": "Blue",
+    "teal": "Teal",
+    "violet": "Violet",
+    "rose": "Rose",
+}
+
+ACCENTS = {
+    "light": {
+        "blue": {
+            "accent": "#1554b8", "accent_hover": "#1f5dc2",
+            "accent_press": "#0548ab", "link": "#0a46a2",
+            "accent_soft": "rgba(21, 84, 184, 0.14)",
+            "on_accent": "#fcfcfc", "switch_on": "#bed2f3",
+        },
+        "teal": {
+            "accent": "#006b5c", "accent_hover": "#00574b",
+            "accent_press": "#005248", "link": "#00574b",
+            "accent_soft": "rgba(0, 107, 92, 0.14)",
+            "on_accent": "#f7fffc", "switch_on": "#acdcd8",
+        },
+        "violet": {
+            "accent": "#6a3bb8", "accent_hover": "#592fa0",
+            "accent_press": "#572f9c", "link": "#5d34a5",
+            "accent_soft": "rgba(106, 59, 184, 0.14)",
+            "on_accent": "#fcf9ff", "switch_on": "#d6caee",
+        },
+        "rose": {
+            "accent": "#a3224e", "accent_hover": "#8a1c42",
+            "accent_press": "#8a1c42", "link": "#8a1c42",
+            "accent_soft": "rgba(163, 34, 78, 0.14)",
+            "on_accent": "#fff7fa", "switch_on": "#ecc4d6",
+        },
+    },
+    "dark": {
+        "blue": {
+            "accent": "#87bafd", "accent_hover": "#98c7ff",
+            "accent_press": "#74a7e8", "link": "#98c7ff",
+            "accent_soft": "rgba(135, 186, 253, 0.16)",
+            "on_accent": "#091628", "switch_on": "#2a3d5d",
+        },
+        "teal": {
+            "accent": "#66d1bd", "accent_hover": "#85ddcc",
+            "accent_press": "#4fb9a6", "link": "#85ddcc",
+            "accent_soft": "rgba(102, 209, 189, 0.16)",
+            "on_accent": "#06221e", "switch_on": "#054744",
+        },
+        "violet": {
+            "accent": "#b79bfa", "accent_hover": "#c9b4fc",
+            "accent_press": "#a385ec", "link": "#c9b4fc",
+            "accent_soft": "rgba(183, 155, 250, 0.16)",
+            "on_accent": "#17102c", "switch_on": "#423658",
+        },
+        "rose": {
+            "accent": "#f38bb0", "accent_hover": "#f7a6c3",
+            "accent_press": "#e0789d", "link": "#f7a6c3",
+            "accent_soft": "rgba(243, 139, 176, 0.16)",
+            "on_accent": "#2a0c16", "switch_on": "#552f42",
+        },
+    },
+}
+
+
+CONSOLE_SIZES = {
+    "small": "9pt",
+    "medium": "9.75pt",
+    "large": "11pt",
+}
+
+
+def palette_for(theme="light", accent="blue", console_size="medium"):
+    """The theme palette plus one accent preset."""
+    palette = dict(PALETTES.get(theme, PALETTES["light"]))
+    presets = ACCENTS.get(theme, ACCENTS["light"])
+    palette.update(presets.get(accent, presets["blue"]))
+    palette["console_size"] = CONSOLE_SIZES.get(
+        console_size, CONSOLE_SIZES["medium"])
+    return palette
+
+
 CSS_TEMPLATE = Template("""
+/* Neumorphism: one soft surface, extruded panels, inset console. */
 * {
-    font-family: "IBM Plex Sans", "Noto Sans", "Segoe UI", sans-serif;
+    font-family: "Manrope", "IBM Plex Sans", "Noto Sans", sans-serif;
     font-size: 10.5pt;
     -gtk-icon-shadow: none;
 }
 
-window, window.background, .background {
+window, window.background, dialog, dialog.background, .background {
     background-color: $bg;
     color: $ink;
 }
-
 headerbar {
     background-color: $bg;
     background-image: none;
@@ -65,74 +168,96 @@ headerbar {
 }
 headerbar label.titletext {
     font-size: 10.5pt;
-    font-weight: 600;
+    font-weight: 700;
     color: $ink;
 }
 headerbar button.winbtn {
-    background: transparent;
+    background-color: $panel;
     background-image: none;
-    border: none;
-    box-shadow: none;
-    min-width: 42px;
-    min-height: 30px;
+    border: 1px solid $card_line;
+    box-shadow: $neu_shadow_small;
+    min-width: 36px;
+    min-height: 32px;
     padding: 0;
-    margin: 0 1px;
-    border-radius: 6px;
+    margin: 0 2px;
+    border-radius: 9px;
     color: $ink;
     font-size: 10pt;
 }
-headerbar button.winbtn:hover { background-color: $panel2; }
-headerbar button.winbtn:active { background-color: $line; }
-headerbar button.winbtn.closebtn:hover { background-color: #c42b1c; }
+headerbar button.winbtn:hover {
+    background-color: $panel2;
+    box-shadow: $neu_shadow_hover;
+}
+headerbar button.winbtn:active {
+    background-color: $panel2;
+    box-shadow: $neu_inset;
+}
+headerbar button.winbtn.closebtn:hover {
+    background-color: #c42b1c;
+    color: #ffffff;
+    box-shadow: none;
+}
 headerbar button.winbtn.closebtn:hover label { color: #ffffff; }
 
 viewport, scrolledwindow, scrolledwindow viewport {
     background-color: transparent;
 }
+/* No white edge flash when the page is pulled past its end. */
+scrolledwindow undershoot.top,
+scrolledwindow undershoot.bottom,
+scrolledwindow overshoot.top,
+scrolledwindow overshoot.bottom,
+scrolledwindow overshoot,
+scrolledwindow undershoot {
+    background-image: none;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
 
-/* Panels use the design's translucent hairline and layered shadow. */
+/* Cards: soft same-colour surface, hairline highlight, double shadow. */
 frame.panel, box.panel {
     background-color: $panel;
-    border: 1px solid $line;
-    border-radius: 18px;
-    box-shadow: $shadow, $inset;
+    border: 1px solid $card_line;
+    border-radius: 26px;
+    box-shadow: $neu_shadow;
 }
 frame.panel > border { border: none; }
 box.panel.tools {
-    padding: 6px;
-    border-radius: 16px;
+    padding: 8px;
+    border-radius: 26px;
 }
 
 /* -- typography --------------------------------------------------------- */
 
 label.greeting {
-    font-size: 9.5pt;
+    font-size: 10pt;
     color: $ink2;
     margin-bottom: 1px;
 }
 label.page-title {
-    font-size: 16.5pt;
-    font-weight: 600;
+    font-size: 21pt;
+    font-weight: 700;
     color: $ink;
 }
 label.summary {
-    font-size: 9.75pt;
+    font-size: 10pt;
     color: $ink2;
 }
 label.summary-strong {
-    font-size: 9.75pt;
+    font-size: 10pt;
     font-weight: 600;
     color: $ink;
 }
 label.summary-up {
-    font-size: 9.75pt;
+    font-size: 10pt;
     color: $ink2;
-    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    font-family: "JetBrains Mono", "IBM Plex Mono", "DejaVu Sans Mono", monospace;
     margin-left: 6px;
 }
 label.h2 {
     font-size: 11.25pt;
-    font-weight: 600;
+    font-weight: 700;
     color: $ink;
 }
 label.k {
@@ -140,9 +265,9 @@ label.k {
     color: $ink2;
 }
 label.v {
-    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
-    font-size: 9.75pt;
-    font-weight: 500;
+    font-family: "JetBrains Mono", "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    font-size: 10.5pt;
+    font-weight: 600;
     color: $ink;
 }
 label.v.muted { color: $ink2; }
@@ -155,14 +280,14 @@ box.foot {
     padding-top: 10px;
 }
 label.svc-name {
-    font-size: 12.75pt;
-    font-weight: 600;
+    font-size: 13.5pt;
+    font-weight: 700;
     color: $ink;
 }
 label.svc-state {
-    font-size: 9.75pt;
-    font-weight: 500;
-    color: $ink2;
+    font-size: 10pt;
+    font-weight: 600;
+    color: $off;
 }
 label.svc-state.running { color: $ok; }
 label.svc-state.busy { color: $accent; }
@@ -181,39 +306,65 @@ label.summary-glyph {
 label.summary-glyph.running { color: $ok; }
 label.summary-glyph.partial { color: $ink2; }
 
+/* The design's pill around the service state: dashed while stopped. */
+box.status {
+    border: 1px dashed $off_line;
+    border-radius: 999px;
+    padding: 0 10px 0 8px;
+}
+box.status.running { border-color: transparent; }
+box.status label.svc-state,
+box.status label.summary-strong { font-size: 9.75pt; }
+
 /* -- buttons ------------------------------------------------------------ */
 
 button.btn {
     background-image: none;
     background-color: $panel;
-    border: 1px solid $line_strong;
-    border-radius: 10px;
-    min-height: 36px;
-    padding: 0 15px;
+    border: 1px solid $card_line;
+    border-radius: 14px;
+    min-height: 38px;
+    padding: 0 16px;
     color: $ink;
-    font-weight: 500;
-    box-shadow: $inset;
+    font-weight: 600;
+    box-shadow: $neu_shadow_small;
     text-shadow: none;
-    transition: background-color 150ms ease, border-color 150ms ease;
+    transition: background-color 150ms ease, box-shadow 150ms ease;
 }
-button.btn:hover { background-color: $panel2; }
-button.btn:active { background-color: $panel2; }
+button.btn:hover {
+    background-color: $panel2;
+    box-shadow: $neu_shadow_hover;
+}
+button.btn:active {
+    background-color: $panel2;
+    box-shadow: $neu_inset;
+}
 button.btn.primary {
     background-color: $accent;
     border-color: transparent;
     color: $on_accent;
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgba(23, 34, 50, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    box-shadow: 0 2px 6px $accent_soft, inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
-button.btn.primary:hover { background-color: $accent_hover; border-color: transparent; }
+button.btn.primary:hover {
+    background-color: $accent_hover;
+    border-color: transparent;
+    box-shadow: 0 3px 8px $accent_soft;
+}
+button.btn.primary:active {
+    background-color: $accent_press;
+    box-shadow: $neu_inset;
+}
 button.btn:disabled {
-    background-color: $panel2;
-    border-color: $line;
+    background-color: $panel;
+    border-color: $card_line;
     color: $ink2;
     box-shadow: none;
-    opacity: 0.55;
+    opacity: 0.5;
 }
-button.btn:disabled:hover { background-color: $panel2; }
+button.btn:disabled:hover {
+    background-color: $panel;
+    box-shadow: none;
+}
 button.btn.sm {
     min-height: 32px;
     padding: 0 12px;
@@ -221,8 +372,8 @@ button.btn.sm {
 }
 button.btn.sm.trail { padding-right: 10px; }
 button.btn.icon {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: 38px;
+    min-height: 38px;
     padding: 0;
     font-size: 12pt;
 }
@@ -232,44 +383,54 @@ button.btn.sm.icon {
 }
 button.btn.lg {
     min-height: 40px;
-    padding: 0 22px;
-    font-size: 11.25pt;
+    padding: 0 20px;
+    font-size: 10.5pt;
 }
 button.btn.ghost {
     background-color: transparent;
     border-color: transparent;
-    color: $accent;
-    padding: 0 12px;
+    color: $link;
+    padding: 0 10px;
     min-height: 32px;
     font-size: 9.75pt;
     box-shadow: none;
 }
-button.btn.ghost:hover { background-color: $accent_soft; }
+button.btn.ghost:hover {
+    background-color: $accent_soft;
+    box-shadow: none;
+}
 button.btn.ghost.quiet { color: $ink2; }
-button.btn.ghost.quiet:hover { background-color: $panel2; color: $ink; }
+button.btn.ghost.quiet:hover { background-color: $row_hover; color: $ink; }
 
 button.tool {
-    background-color: transparent;
+    background-color: $panel;
     background-image: none;
-    border: none;
-    border-radius: 10px;
-    min-height: 46px;
-    padding: 0 10px;
+    border: 1px solid $card_line;
+    border-radius: 14px;
+    min-height: 44px;
+    padding: 0 8px;
     color: $ink;
-    box-shadow: none;
-    transition: background-color 150ms ease;
+    font-weight: 600;
+    box-shadow: $neu_shadow_small;
+    transition: background-color 150ms ease, box-shadow 150ms ease;
 }
-button.tool:hover { background-color: $panel2; }
-button.tool:active { background-color: $line; }
-image.toolicon { color: $accent; -gtk-icon-style: symbolic; }
-label.tool { font-size: 10.5pt; }
+button.tool:hover {
+    background-color: $panel2;
+    box-shadow: $neu_shadow_hover;
+}
+button.tool:active {
+    background-color: $panel2;
+    box-shadow: $neu_inset;
+}
+image.toolicon { color: $link; -gtk-icon-style: symbolic; }
+label.tool { font-size: 10pt; }
 
 button.footlink {
     background-color: transparent;
     background-image: none;
     border: 1px solid transparent;
     border-radius: 10px;
-    color: $accent;
+    color: $link;
     min-height: 32px;
     padding: 0 12px;
     font-size: 9.75pt;
@@ -278,7 +439,7 @@ button.footlink {
 }
 button.footlink:hover { background-color: $accent_soft; }
 button.footlink.quiet { color: $ink2; }
-button.footlink.quiet:hover { background-color: $panel2; color: $ink; }
+button.footlink.quiet:hover { background-color: $row_hover; color: $ink; }
 
 /* -- services ----------------------------------------------------------- */
 
@@ -296,20 +457,24 @@ eventbox.svcrow.flash-err { background-color: $flash_err; }
 textview.console, textview.console text {
     background-color: transparent;
     color: $con_ink;
-    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
-    font-size: 9.75pt;
+    font-family: "JetBrains Mono", "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    font-size: $console_size;
+}
+textview.console selection {
+    background-color: $accent;
+    color: $on_accent;
 }
 scrolledwindow.console-scroll {
     background-color: $con_bg;
-    border: 1px solid $line;
-    border-radius: 16px;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+    border: 1px solid transparent;
+    border-radius: 20px;
+    box-shadow: $con_shadow;
 }
 box.console-empty {
     background-color: $con_bg;
-    border: 1px solid $line;
-    border-radius: 16px;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+    border: 1px solid transparent;
+    border-radius: 20px;
+    box-shadow: $con_shadow;
 }
 label.empty-title {
     font-size: 11.25pt;
@@ -317,18 +482,19 @@ label.empty-title {
     color: $con_ink;
 }
 label.empty-sub {
-    font-size: 9.75pt;
+    font-size: $console_size;
     color: $con_dim;
 }
 frame.peekbar, eventbox.peekbar {
     background-color: $con_bg;
-    border: 1px solid $line;
-    border-radius: 16px;
+    border: 1px solid transparent;
+    border-radius: 20px;
     min-height: 40px;
+    box-shadow: $con_shadow;
 }
 label.peek {
-    font-family: "IBM Plex Mono", "DejaVu Sans Mono", monospace;
-    font-size: 9.75pt;
+    font-family: "JetBrains Mono", "IBM Plex Mono", "DejaVu Sans Mono", monospace;
+    font-size: $console_size;
     color: $con_ink;
 }
 label.peek-dim { color: $con_dim; }
@@ -337,10 +503,10 @@ label.peek-dim { color: $con_dim; }
 
 box.notice {
     background-color: $panel;
-    border: 1px solid $line;
-    border-radius: 14px;
+    border: 1px solid $card_line;
+    border-radius: 20px;
     padding: 10px 12px 10px 16px;
-    box-shadow: $inset;
+    box-shadow: $neu_shadow_small;
 }
 label.notice-text {
     font-size: 10.25pt;
@@ -356,14 +522,14 @@ label.notice-sub {
 
 box.sheet {
     background-color: $panel;
-    border: 1px solid $line;
-    border-radius: 16px;
+    border: 1px solid $card_line;
+    border-radius: 22px;
     padding: 16px;
-    box-shadow: $inset;
+    box-shadow: $neu_shadow_small;
 }
 label.field-label {
     font-size: 9.75pt;
-    font-weight: 500;
+    font-weight: 600;
     color: $ink2;
 }
 label.hint {
@@ -375,45 +541,46 @@ label.field-error {
     color: $bad;
 }
 entry {
-    background-color: $panel2;
+    background-color: $panel;
     background-image: none;
-    border: 1px solid $line;
-    border-radius: 9px;
-    min-height: 34px;
-    padding: 0 10px;
+    border: 1px solid $card_line;
+    border-radius: 14px;
+    min-height: 38px;
+    padding: 0 12px;
     color: $ink;
-    box-shadow: none;
+    box-shadow: $neu_inset;
     transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 entry:focus {
     border-color: $accent;
-    box-shadow: 0 0 0 2px $accent_soft;
+    box-shadow: $neu_inset, 0 0 0 2px $accent_soft;
 }
 combobox button {
-    background-color: $panel2;
+    background-color: $panel;
     background-image: none;
-    border: 1px solid $line;
-    border-radius: 9px;
-    min-height: 34px;
-    padding: 0 10px;
+    border: 1px solid $card_line;
+    border-radius: 14px;
+    min-height: 38px;
+    padding: 0 12px;
     color: $ink;
-    box-shadow: none;
+    box-shadow: $neu_shadow_small;
 }
-combobox button:hover { background-color: $row_hover; }
+combobox button:hover { background-color: $panel2; }
 checkbutton { color: $ink; }
 checkbutton check {
-    background-color: $panel2;
+    background-color: $panel;
     background-image: none;
-    border: 1px solid $line_strong;
-    border-radius: 5px;
-    min-width: 15px;
-    min-height: 15px;
-    box-shadow: none;
+    border: 1px solid $card_line;
+    border-radius: 6px;
+    min-width: 16px;
+    min-height: 16px;
+    box-shadow: $neu_inset;
     color: $on_accent;
 }
 checkbutton check:checked {
     background-color: $accent;
     border-color: $accent;
+    box-shadow: none;
 }
 checkbutton check:checked:hover { background-color: $accent_hover; }
 
@@ -431,35 +598,48 @@ popover.background, popover {
 }
 popover > contents {
     background-color: $panel;
-    border: 1px solid $line_strong;
-    border-radius: 12px;
+    border: 1px solid $card_line;
+    border-radius: 18px;
     padding: 6px;
-    box-shadow: $shadow;
+    box-shadow: $neu_shadow;
 }
 button.menu-item {
     background-color: transparent;
     border-color: transparent;
-    border-radius: 6px;
+    border-radius: 10px;
     color: $ink;
     padding: 0 12px;
     min-height: 38px;
     font-size: 10.5pt;
-    font-weight: 400;
+    font-weight: 500;
     box-shadow: none;
 }
 button.menu-item:hover {
     background-color: $accent_soft;
     border-color: transparent;
 }
+
+scrollbar {
+    background-color: transparent;
+    border: none;
+}
+scrollbar slider {
+    background-color: $line_strong;
+    border: none;
+    border-radius: 999px;
+    min-width: 7px;
+    min-height: 7px;
+    margin: 2px;
+}
+scrollbar slider:hover { background-color: $ink2; }
 """)
 
 CSS = CSS_TEMPLATE.safe_substitute(PALETTES["light"])
 
 
-def build_css(theme="light"):
-    palette = PALETTES.get(theme, PALETTES["light"])
-    return CSS_TEMPLATE.safe_substitute(palette)
-
+def build_css(theme="light", accent="blue", console_size="medium"):
+    return CSS_TEMPLATE.safe_substitute(
+        palette_for(theme, accent, console_size))
 
 
 # ---------------------------------------------------------------------------
