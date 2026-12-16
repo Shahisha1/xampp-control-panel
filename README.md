@@ -13,17 +13,21 @@ Soft neumorphic design, in light and dark.
 </picture>
 
 <p>
-  <a href="#install"><picture>
+  <a href="#requirements"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/install-dark.svg">
-    <img src="assets/readme/install-light.svg" width="144" alt="Neumorphic installation badge">
+    <img src="assets/readme/install-light.svg" width="144" alt="Install">
   </picture></a>
   <a href="https://github.com/Shahisha1/xampp-control-panel/releases"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/releases-dark.svg">
-    <img src="assets/readme/releases-light.svg" width="144" alt="Neumorphic releases badge">
+    <img src="assets/readme/releases-light.svg" width="144" alt="Releases">
   </picture></a>
   <a href="https://github.com/Shahisha1/xampp-control-panel/issues"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/issues-dark.svg">
-    <img src="assets/readme/issues-light.svg" width="144" alt="Neumorphic issues badge">
+    <img src="assets/readme/issues-light.svg" width="144" alt="Issues">
+  </picture></a>
+  <a href="LICENSE"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/license-dark.svg">
+    <img src="assets/readme/license-light.svg" width="144" alt="License">
   </picture></a>
 </p>
 
