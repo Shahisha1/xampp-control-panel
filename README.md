@@ -1,70 +1,33 @@
+<div align="center">
+
+<img src="assets/xampp.svg" width="96" alt="XAMPP logo">
+
 # XAMPP Control Panel for Linux
 
-A native GTK 3 control panel for XAMPP on Linux. Start and stop Apache,
-MySQL/MariaDB and ProFTPD, watch PIDs, ports and uptime, and open logs,
-configs, phpMyAdmin and `htdocs`.
+A native GTK 3 panel to start, stop and watch your XAMPP services.<br>
+Soft neumorphic design, in light and dark.
 
-![XAMPP Control Panel screenshot](screenshots/panel.png)
+[Install](#install) · [Features](#features) · [Settings](#settings) · [Updating](#updating)
 
-It runs the real XAMPP binaries from `/opt/lampp` — no Wine — with a soft
-neumorphic design in light and dark.
+<img src="screenshots/panel.png" width="760" alt="The panel in its light theme with Apache, MySQL and ProFTPD running, showing ports, uptime, PIDs, tools and the console">
 
-## Code layout
+</div>
 
-```text
-project/
-├── xampp_control_panel.py  # Launcher
-└── xampp_panel/
-    ├── __init__.py
-    ├── app.py
-    ├── config.py
-    ├── icons.py
-    ├── launchers.py
-    ├── logs.py
-    ├── logview.py
-    ├── modules.py
-    ├── privileged.py
-    ├── settings.py
-    ├── settings_dialog.py
-    ├── system.py
-    ├── theme.py
-    ├── updates.py
-    ├── widgets.py
-    └── window.py            # Main window
-```
-
-
-
+It runs the real XAMPP binaries from `/opt/lampp`, with no Wine.
 
 ## Features
 
-- One switch per service, plus **Start all** and **Stop all**.
-- Live status, uptime, PIDs and ports.
-- Console with timestamps, Copy, Clear and a collapsed peek.
-- **Admin**, **Config** and **Logs** for every service. Logs open in a viewer
-  with search, follow mode and an option to use your editor.
-- Tools: Netstat, Shell, MySQL console, phpMyAdmin, localhost and htdocs.
-- A daily update check. A newer release shows an **Update now** notice; the
-  updater validates, backs up, rolls back on failure and restarts the panel.
-- Settings dialog for nickname, editor, theme, accent colour, console text
-  size, XAMPP folder, updates and a **Repair service setup** button.
-- A desktop notice when a service stops by itself.
-- Remembers theme, accent, console size and window size. Shortcuts: `F5`
-  refresh, `Ctrl+L` clear, `Ctrl+Q` quit.
-
-## Requirements
-
-- Linux with GTK 3 and PyGObject.
-- XAMPP in `/opt/lampp` (override with `XAMPP_ROOT`).
-- `sudo`; `zenity` and `acl` recommended.
-
-```sh
-sudo pacman -S python-gobject gtk3 zenity acl             # Arch / CachyOS
-sudo apt install python3-gi gir1.2-gtk-3.0 zenity acl     # Debian / Ubuntu
-sudo dnf install python3-gobject gtk3 zenity acl          # Fedora
-```
-
-Tested on CachyOS with XAMPP 8.5.13.
+| Area | What you get |
+| --- | --- |
+| **Services** | One switch each for Apache, MySQL/MariaDB and ProFTPD, plus **Start all** and **Stop all** |
+| **Live status** | State, ports, uptime and PIDs |
+| **Start problems** | Warns when a port is already in use, and offers **View log** when a service does not start |
+| **Logs** | Built-in viewer with search, follow mode and open in your editor |
+| **Tools** | Netstat, shell, MySQL console, phpMyAdmin, localhost and htdocs |
+| **Console** | Timestamped messages with copy, clear and collapse |
+| **Alerts** | Desktop notification when a service stops by itself |
+| **Updates** | Daily check, one-click update and rollback if it fails |
+| **Personal** | Light or dark theme, four accent colours, nickname and console text size |
 
 ## Install
 
@@ -74,18 +37,30 @@ cd xampp-control-panel
 ./install.sh
 ```
 
-The installer copies the app, icons and fonts to `~/.local`, adds a menu entry,
-and asks for your password once. That allows passwordless start and stop of only
-the XAMPP services, and gives your user access to `htdocs`, the config files and
-the logs.
+Then open **XAMPP Control Panel** from your app menu, or run `xampp-control-panel`.
 
-Launch **XAMPP Control Panel** from your menu, or run:
+The installer copies the app to `~/.local` and asks for your password once. This
+allows passwordless start and stop of only the XAMPP services, and gives your
+user access to `htdocs`, the config files and the logs.
 
-```sh
-xampp-control-panel
-```
+From a release archive, extract it and run `./install.sh` inside the folder.
 
-To skip the privileged step:
+### Requirements
+
+- Linux with GTK 3 and PyGObject
+- XAMPP in `/opt/lampp` (override with `XAMPP_ROOT`)
+- `sudo`; `zenity` and `acl` are recommended
+
+| Distribution | Command |
+| --- | --- |
+| Arch, CachyOS | `sudo pacman -S python-gobject gtk3 zenity acl` |
+| Debian, Ubuntu | `sudo apt install python3-gi gir1.2-gtk-3.0 zenity acl` |
+| Fedora | `sudo dnf install python3-gobject gtk3 zenity acl` |
+
+Tested on CachyOS with XAMPP 8.5.13.
+
+<details>
+<summary>Install without the privileged step</summary>
 
 ```sh
 ./install.sh --no-privileges
@@ -93,14 +68,12 @@ To skip the privileged step:
 
 Service switches then ask for a password each time (requires `zenity`).
 
-From a release archive, extract it and run `./install.sh` inside the folder.
+</details>
 
 ## Use
 
-Each row controls one service. The switch starts or stops it; **Admin**,
-**Config** and **Logs** open its page, configuration file and newest log. The
-tools row opens Netstat, a XAMPP shell, the MySQL client, phpMyAdmin, localhost
-and `htdocs`.
+Each row controls one service. The switch starts or stops it. **Admin**,
+**Config** and **Logs** open its page, configuration file and newest log.
 
 The same actions work from a terminal:
 
@@ -111,14 +84,26 @@ xampp-control-panel stop mysql
 xampp-control-panel start all
 ```
 
-`status` exits with 0 when every service is running. `--check-updates` reports
-whether a newer release exists without opening the window.
+`status` exits with 0 when every service is running.
+
+| Shortcut | Action |
+| --- | --- |
+| <kbd>F5</kbd> | Refresh status |
+| <kbd>Ctrl</kbd> + <kbd>L</kbd> | Clear the console |
+| <kbd>Ctrl</kbd> + <kbd>Q</kbd> | Quit |
 
 ## Settings
 
 Click **Settings** in the footer to change the nickname, editor, theme, accent
-colour, console text size, XAMPP folder and update checks. The same values live
-in `~/.config/xampp-control-panel/settings.ini`:
+colour, console text size, XAMPP folder and update checks.
+
+**Repair service setup** re-runs the privileged installer step. Use it if the
+switches start asking for a password or fail after a system change.
+
+<details>
+<summary>Edit the settings file by hand</summary>
+
+The same values live in `~/.config/xampp-control-panel/settings.ini`:
 
 ```ini
 [general]
@@ -131,40 +116,32 @@ xampp_root = /opt/lampp
 
 [updates]
 enabled = yes
-last_check = 1797313678
-skipped = 1.4.4
 ```
 
-`theme` is `light` or `dark`. `accent` is `blue`, `teal`, `violet` or `rose`.
-`console_size` is `small`, `medium` or `large`. `nickname` is the name in the
-greeting. `editor` sets the program used by the Config buttons, for example
-`code` or `kate`.
+| Key | Values |
+| --- | --- |
+| `theme` | `light` or `dark` |
+| `accent` | `blue`, `teal`, `violet` or `rose` |
+| `console_size` | `small`, `medium` or `large` |
+| `nickname` | Name shown in the greeting |
+| `editor` | Program used by the **Config** buttons, such as `code` or `kate` |
 
-The greeting follows the clock: morning until noon, afternoon until 17:00,
-evening until 21:00, night after that. It updates while the window stays open.
-
-**Repair service setup** re-runs the privileged installer step with a password
-prompt. Use it when the switches ask for a password or fail after a system
-change.
+</details>
 
 ## Updating
 
-The panel looks for a new release once a day. When one exists, a notice appears
-above the services with **Update now** and **Later**. **Later** hides that
-release until a newer one is published.
+The panel looks for a new release once a day. When one exists, choose
+**Update now** to install it, or **Later** to hide it until the next release.
 
 You can also click **Update** in the footer, or run:
 
 ```sh
-xampp-control-panel-update
-xampp-control-panel --check-updates
+xampp-control-panel-update           # install the latest release
+xampp-control-panel-update --check   # only report whether one exists
 ```
 
-The updater downloads the latest GitHub release, validates it, backs up the
-installed copy, rolls back on failure and restarts the panel.
-
-`xampp-control-panel-update --check` only reports whether a newer version
-exists.
+The updater validates the download, backs up your copy, rolls back on failure
+and restarts the panel.
 
 ## Uninstall
 
@@ -172,13 +149,33 @@ exists.
 ./uninstall.sh
 ```
 
-Removes the app, menu entry and privileged helpers. XAMPP is not touched.
+This removes the app, menu entry and privileged helpers. XAMPP is not touched.
+
+<details>
+<summary>Code layout</summary>
+
+```text
+xampp-control-panel/
+├── xampp_control_panel.py   # Launcher
+├── xampp_panel/
+│   ├── app.py               # Application and command line
+│   ├── window.py            # Main window
+│   ├── widgets.py           # Switch and service rows
+│   ├── theme.py             # Colours and styles
+│   ├── settings_dialog.py   # Settings window
+│   ├── logview.py           # Log viewer
+│   └── ...
+├── packaging/               # Privileged helpers and desktop entry
+└── tests/
+```
+
+</details>
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
 
-The bundled IBM Plex fonts are © IBM Corp., and Manrope and JetBrains Mono are
+The bundled IBM Plex fonts are © IBM Corp. Manrope and JetBrains Mono are
 licensed under the SIL Open Font License 1.1. See
 [`assets/fonts/`](assets/fonts/) for the licence files.
 
