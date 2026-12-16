@@ -15,15 +15,15 @@ Soft neumorphic design, in light and dark.
 <p>
   <a href="#install"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/install-dark.svg">
-    <img src="assets/readme/install-light.svg" width="151" alt="Installation guide">
+    <img src="assets/readme/install-light.svg" width="144" alt="Neumorphic installation badge">
   </picture></a>
   <a href="https://github.com/Shahisha1/xampp-control-panel/releases"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/releases-dark.svg">
-    <img src="assets/readme/releases-light.svg" width="128" alt="View releases">
+    <img src="assets/readme/releases-light.svg" width="144" alt="Neumorphic releases badge">
   </picture></a>
   <a href="https://github.com/Shahisha1/xampp-control-panel/issues"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/issues-dark.svg">
-    <img src="assets/readme/issues-light.svg" width="151" alt="Report an issue">
+    <img src="assets/readme/issues-light.svg" width="144" alt="Neumorphic issues badge">
   </picture></a>
 </p>
 
