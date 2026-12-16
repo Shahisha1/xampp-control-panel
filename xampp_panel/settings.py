@@ -8,7 +8,7 @@ from .config import SETTINGS_DIR, SETTINGS_PATH
 
 
 def load_settings():
-    parser = configparser.ConfigParser()
+    parser = configparser.ConfigParser(interpolation=None)
     try:
         parser.read(SETTINGS_PATH)
     except (configparser.Error, OSError):

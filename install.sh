@@ -131,7 +131,11 @@ parser = configparser.ConfigParser()
 parser.read(path)
 if not parser.has_section("general"):
     parser.add_section("general")
-parser.set("general", "xampp_root", root)
+# Keep every value the user chose, including the nickname that the update
+# flow used to overwrite with an empty default.
+if not parser.has_option("general", "xampp_root") \
+        or not parser.get("general", "xampp_root").strip():
+    parser.set("general", "xampp_root", root)
 if not parser.has_option("general", "editor"):
     parser.set("general", "editor", "")
 if not parser.has_section("window"):
