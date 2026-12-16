@@ -11,11 +11,30 @@ dark themes.
 
 ## Code layout
 
-`xampp_control_panel.py` is the launcher. The code itself lives in
-`xampp_panel/`: `window.py` (the main window), `widgets.py`, `theme.py`,
-`system.py`, `launchers.py`, `modules.py`, `settings.py`,
-`settings_dialog.py`, `updates.py`, `logs.py`, `logview.py`, `config.py`,
-`privileged.py`, `icons.py` and `app.py`.
+```text
+project/
+├── xampp_control_panel.py  # Launcher
+└── xampp_panel/
+    ├── __init__.py
+    ├── app.py
+    ├── config.py
+    ├── icons.py
+    ├── launchers.py
+    ├── logs.py
+    ├── logview.py
+    ├── modules.py
+    ├── privileged.py
+    ├── settings.py
+    ├── settings_dialog.py
+    ├── system.py
+    ├── theme.py
+    ├── updates.py
+    ├── widgets.py
+    └── window.py            # Main window
+```
+
+
+
 
 ## Features
 
