@@ -32,7 +32,8 @@ class ToggleSwitch(Gtk.DrawingArea):
         self._hover = False
         self._animation = None
         self._focus = False
-        self._pressed = False
+        self._grip = 0.0
+        self._grip_tick = None
         self.set_size_request(self.WIDTH, self.HEIGHT)
         self.set_valign(Gtk.Align.CENTER)
         self.set_can_focus(True)
@@ -122,14 +123,30 @@ class ToggleSwitch(Gtk.DrawingArea):
         if event.button != 1 or not self.get_sensitive():
             return False
         self.grab_focus()
-        self._pressed = True
+        self._squeeze(1.0)
         self._toggle()
         return True
 
     def _released(self, *_args):
-        self._pressed = False
-        self.queue_draw()
+        self._squeeze(0.0)
         return False
+
+    def _squeeze(self, target):
+        """Ease the thumb into (or out of) its stretched, held shape."""
+        if self._grip_tick is not None:
+            self.remove_tick_callback(self._grip_tick)
+        start, started = self._grip, time.monotonic()
+
+        def step(*_args):
+            elapsed = min(1.0, (time.monotonic() - started) / 0.16)
+            self._grip = start + (target - start) * (1 - (1 - elapsed) ** 3)
+            self.queue_draw()
+            if elapsed < 1.0:
+                return True
+            self._grip_tick = None
+            return False
+
+        self._grip_tick = self.add_tick_callback(step)
 
     def _key(self, _widget, event):
         if event.keyval in (Gdk.KEY_space, Gdk.KEY_Return, Gdk.KEY_KP_Enter):
@@ -144,7 +161,7 @@ class ToggleSwitch(Gtk.DrawingArea):
 
     def _leave(self, *_args):
         self._hover = False
-        self._pressed = False
+        self._squeeze(0.0)
         self.queue_draw()
         return False
 
@@ -197,20 +214,25 @@ class ToggleSwitch(Gtk.DrawingArea):
         ctx.restore()
 
         # Thumb: raised off the track with a soft drop shadow.
-        knob = self.KNOB / 2 - (0.75 if self._pressed else 0)
+        knob = self.KNOB / 2
+        stretch = 5 * self._grip
         knob_x = 5 + self.KNOB / 2 + self.TRAVEL * on
         knob_y = height / 2
         for grow, alpha in ((3, 0.04), (2, 0.07), (1, 0.10)):
             ctx.set_source_rgba(*_css_rgba("#091018",
                                            alpha if light else alpha * 2.2))
-            ctx.arc(knob_x, knob_y + 1.5, knob + grow - 0.5, 0, 2 * math.pi)
+            size = knob + grow - 0.5
+            _rounded(ctx, knob_x - size - stretch * on, knob_y + 1.5 - size,
+                     2 * size + stretch, 2 * size, size)
             ctx.fill()
         ctx.set_source_rgba(*mix("panel", "accent"))
-        ctx.arc(knob_x, knob_y, knob, 0, 2 * math.pi)
+        _rounded(ctx, knob_x - knob - stretch * on, knob_y - knob,
+                 2 * knob + stretch, 2 * knob, knob)
         ctx.fill()
         ctx.set_line_width(1)
         ctx.set_source_rgba(1, 1, 1, 0.6 if light else 0.10)
-        ctx.arc(knob_x, knob_y, knob - 0.5, 0, 2 * math.pi)
+        _rounded(ctx, knob_x - knob - stretch * on + 0.5, knob_y - knob + 0.5,
+                 2 * knob + stretch - 1, 2 * knob - 1, knob - 0.5)
         ctx.stroke()
 
         # The design puts O / I in the thumb; they cross-fade on the way.
@@ -221,7 +243,7 @@ class ToggleSwitch(Gtk.DrawingArea):
             ctx.set_source_rgba(*_css_rgba(palette[colour], alpha))
             extents = ctx.text_extents(glyph)
             ctx.move_to(
-                knob_x - (extents.width / 2 + extents.x_bearing),
+                knob_x + stretch * (0.5 - on) - (extents.width / 2 + extents.x_bearing),
                 knob_y - (extents.height / 2 + extents.y_bearing))
             ctx.show_text(glyph)
 
@@ -293,6 +315,7 @@ class ModuleRow:
 
         statebox = Gtk.Box(spacing=6)
         statebox.set_valign(Gtk.Align.CENTER)
+        statebox.set_halign(Gtk.Align.START)
         statebox.get_style_context().add_class("status")
         self.state_chip = statebox
         statebox.pack_start(self.badge, False, False, 0)

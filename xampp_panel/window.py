@@ -90,6 +90,9 @@ class Panel(Gtk.ApplicationWindow):
         if self.console_size not in CONSOLE_SIZES:
             self.console_size = "medium"
         self._css_provider = None
+        self._veils = []
+        self._fade = None
+        self._fade_alpha = 0.0
         self.console_collapsed = False
         self.tool_icons = []
         self.tool_aligns = []
@@ -126,7 +129,7 @@ class Panel(Gtk.ApplicationWindow):
     # -- chrome ------------------------------------------------------------
 
     def _build(self):
-        self.set_titlebar(self._build_titlebar())
+        self.set_titlebar(self._veiled(self._build_titlebar()))
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         scroller = Gtk.ScrolledWindow()
@@ -151,7 +154,79 @@ class Panel(Gtk.ApplicationWindow):
         self.footer.set_margin_start(self._page_margin)
         self.footer.set_margin_end(self._page_margin)
         outer.pack_start(self.footer, False, False, 0)
-        self.add(outer)
+        self.add(self._veiled(outer))
+
+    # -- theme cross-fade --------------------------------------------------
+
+    def _veiled(self, child):
+        """Wrap *child* so a picture of its old look can fade out over it."""
+        overlay = Gtk.Overlay()
+        overlay.add(child)
+        veil = Gtk.DrawingArea()
+        veil.set_no_show_all(True)
+        veil.connect("draw", self._draw_veil)
+        overlay.add_overlay(veil)
+        overlay.set_overlay_pass_through(veil, True)
+        self._veils.append((child, veil))
+        veil.picture = None
+        return overlay
+
+    def _draw_veil(self, veil, ctx):
+        if veil.picture is not None:
+            ctx.set_source_surface(veil.picture, 0, 0)
+            ctx.paint_with_alpha(self._fade_alpha)
+        return False
+
+    def _snapshot(self):
+        """Picture the window as it looks now, before the styles change."""
+        settings = Gtk.Settings.get_default()
+        if (not self.get_realized() or (settings is not None and not
+                settings.get_property("gtk-enable-animations"))):
+            return False
+        background = _css_rgba(palette_for(self.theme, self.accent)["bg"])
+        for child, veil in self._veils:
+            scale = child.get_scale_factor()
+            picture = cairo.ImageSurface(
+                cairo.FORMAT_ARGB32,
+                max(1, child.get_allocated_width() * scale),
+                max(1, child.get_allocated_height() * scale))
+            picture.set_device_scale(scale, scale)
+            ctx = cairo.Context(picture)
+            ctx.set_source_rgba(*background)
+            ctx.paint()
+            # GTK refuses to draw a widget that is still awaiting layout.
+            child.size_allocate(child.get_allocation())
+            child.draw(ctx)
+            veil.picture = picture
+        return True
+
+    def _fade_out(self, duration=0.32):
+        if self._fade is not None:
+            self.remove_tick_callback(self._fade)
+        self._fade_alpha = 1.0
+        for _child, veil in self._veils:
+            veil.show()
+            veil.queue_draw()
+        started = None
+
+        def step(*_args):
+            nonlocal started
+            # Start counting at the first painted frame, after the restyle.
+            started = started or time.monotonic()
+            elapsed = min(1.0, (time.monotonic() - started) / duration)
+            self._fade_alpha = 1 - elapsed * elapsed * (3 - 2 * elapsed)
+            for _child, veil in self._veils:
+                veil.queue_draw()
+            if elapsed < 1.0:
+                return True
+            for _child, veil in self._veils:
+                veil.hide()
+                veil.picture = None
+            self._fade = None
+            self._apply_css()  # transitions back on
+            return False
+
+        self._fade = self.add_tick_callback(step)
 
     def _scroll_page_to_top(self):
         adjustment = self.scroller.get_vadjustment()
@@ -939,13 +1014,16 @@ class Panel(Gtk.ApplicationWindow):
     def _set_theme(self, theme, save=True):
         if theme not in PALETTES or theme == self.theme:
             return
+        fading = self._snapshot()
         self.theme = theme
-        self._apply_css()
+        self._apply_css(still=fading)
         self._update_theme_button()
         self._refresh_tool_icons()
         for row in self.rows.values():
             row.set_theme(self.theme, self.accent)
         self._update_state_glyph()
+        if fading:
+            self._fade_out()
         if save:
             save_settings({("general", "theme"): theme})
 
@@ -1623,7 +1701,7 @@ class Panel(Gtk.ApplicationWindow):
         self.copy_icon.set_visible_child_name("copy")
         return False
 
-    def _apply_css(self):
+    def _apply_css(self, still=False):
         # The panel paints every surface itself, so GTK's own dark switch is
         # always off. Setting it once avoids a re-theme pass on every change.
         settings = Gtk.Settings.get_default()
@@ -1642,5 +1720,5 @@ class Panel(Gtk.ApplicationWindow):
         # first, which is the light flash on a theme switch.
         self._css_provider.load_from_data(
             build_css(
-                self.theme, self.accent, self.console_size).encode("utf-8"))
+                self.theme, self.accent, self.console_size, still).encode("utf-8"))
         self._style_log_tags()

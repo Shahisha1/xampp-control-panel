@@ -136,11 +136,38 @@ CONSOLE_SIZES = {
 }
 
 
+def _motion_shadows(theme):
+    """Raised, lifted and pressed shadows with matching layers.
+
+    GTK can only animate between shadow lists of the same shape, so every
+    state has two outer and two inset layers; unused ones are invisible.
+    """
+    dark, light = (("9, 16, 24", 0.85), ("57, 64, 74", 0.7))         if theme == "dark" else (("158, 172, 190", 0.6), ("253, 255, 255", 0.95))
+
+    def pair(size, blur, inset=""):
+        return ", ".join(
+            f"{inset}{sign * size}px {sign * size}px {blur}px "
+            f"rgba({rgb}, {alpha if size else 0})"
+            for sign, (rgb, alpha) in ((1, dark), (-1, light)))
+
+    def state(out=0, out_blur=0, sunk=0, sunk_blur=0):
+        return pair(out, out_blur) + ", " + pair(sunk, sunk_blur, "inset ")
+
+    return {
+        "flat": state(),
+        "raised": state(out=4, out_blur=9),
+        "lifted": state(out=7, out_blur=15),
+        "pressed": state(sunk=3, sunk_blur=7),
+        "sunk": state(sunk=2, sunk_blur=4),
+    }
+
+
 def palette_for(theme="light", accent="blue", console_size="medium"):
     """The theme palette plus one accent preset."""
     palette = dict(PALETTES.get(theme, PALETTES["light"]))
     presets = ACCENTS.get(theme, ACCENTS["light"])
     palette.update(presets.get(accent, presets["blue"]))
+    palette.update(_motion_shadows(theme))
     palette["console_size"] = CONSOLE_SIZES.get(
         console_size, CONSOLE_SIZES["medium"])
     return palette
@@ -175,7 +202,7 @@ headerbar button.winbtn {
     background-color: $panel;
     background-image: none;
     border: 1px solid $card_line;
-    box-shadow: $neu_shadow_small;
+    box-shadow: $raised;
     min-width: 36px;
     min-height: 32px;
     padding: 0;
@@ -187,11 +214,11 @@ headerbar button.winbtn {
 }
 headerbar button.winbtn:hover {
     background-color: $panel2;
-    box-shadow: $neu_shadow_hover;
+    box-shadow: $lifted;
 }
 headerbar button.winbtn:active {
     background-color: $panel2;
-    box-shadow: $neu_inset;
+    box-shadow: $pressed;
 }
 headerbar button.winbtn.closebtn:hover {
     background-color: #c42b1c;
@@ -307,13 +334,15 @@ label.summary-glyph {
 label.summary-glyph.running { color: $ok; }
 label.summary-glyph.partial { color: $ink2; }
 
-/* The design's pill around the service state: dashed while stopped. */
+/* The pill around the service state: sunk while stopped, raised when on. */
 box.status {
-    border: 1px dashed $off_line;
+    border: 1px solid transparent;
     border-radius: 999px;
-    padding: 0 10px 0 8px;
+    padding: 1px 11px 1px 9px;
+    box-shadow: $sunk;
+    transition: box-shadow 320ms cubic-bezier(0.2, 0, 0, 1);
 }
-box.status.running { border-color: transparent; }
+box.status.running { box-shadow: $raised; }
 box.status label.svc-state,
 box.status label.summary-strong { font-size: 9.75pt; }
 
@@ -328,32 +357,32 @@ button.btn {
     padding: 0 18px;
     color: $ink;
     font-weight: 600;
-    box-shadow: $neu_shadow_small;
+    box-shadow: $raised;
     text-shadow: none;
     transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 button.btn:hover {
     background-color: $panel2;
-    box-shadow: $neu_shadow_hover;
+    box-shadow: $lifted;
 }
 button.btn:active {
     background-color: $panel2;
-    box-shadow: $neu_inset;
+    box-shadow: $pressed;
 }
 button.btn.primary {
     background-color: $accent;
     border-color: transparent;
     color: $on_accent;
-    box-shadow: 0 2px 6px $accent_soft, inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    box-shadow: 0 3px 8px $accent_soft, 0 0 0 transparent, inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 transparent;
 }
 button.btn.primary:hover {
     background-color: $accent_hover;
     border-color: transparent;
-    box-shadow: 0 3px 8px $accent_soft;
+    box-shadow: 0 6px 14px $accent_soft, 0 0 0 transparent, inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 transparent;
 }
 button.btn.primary:active {
     background-color: $accent_press;
-    box-shadow: $neu_inset;
+    box-shadow: 0 0 0 transparent, 0 0 0 transparent, inset 3px 3px 7px rgba(0, 0, 0, 0.28), inset -2px -2px 6px rgba(255, 255, 255, 0.14);
 }
 button.btn:disabled {
     background-color: $panel;
@@ -394,11 +423,11 @@ button.btn.ghost {
     padding: 0 13px;
     min-height: 32px;
     font-size: 9.75pt;
-    box-shadow: none;
+    box-shadow: $flat;
 }
 button.btn.ghost:hover {
     background-color: $accent_soft;
-    box-shadow: none;
+    box-shadow: $flat;
 }
 button.btn.ghost.quiet { color: $ink2; }
 button.btn.ghost.quiet:hover { background-color: $row_hover; color: $ink; }
@@ -412,16 +441,16 @@ button.tool {
     padding: 0 8px;
     color: $ink;
     font-weight: 600;
-    box-shadow: $neu_shadow_small;
+    box-shadow: $raised;
     transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 button.tool:hover {
     background-color: $panel2;
-    box-shadow: $neu_shadow_hover;
+    box-shadow: $lifted;
 }
 button.tool:active {
     background-color: $panel2;
-    box-shadow: $neu_inset;
+    box-shadow: $pressed;
 }
 image.toolicon { color: $link; -gtk-icon-style: symbolic; }
 label.tool { font-size: 10pt; }
@@ -435,10 +464,13 @@ button.footlink {
     min-height: 32px;
     padding: 0 14px;
     font-size: 9.75pt;
-    box-shadow: none;
+    box-shadow: $flat;
     transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
-button.footlink:hover { background-color: $accent_soft; }
+button.footlink:hover { background-color: $accent_soft;
+    box-shadow: $flat;
+}
+button.footlink:active, button.btn.ghost:active { box-shadow: $pressed; }
 button.footlink.quiet { color: $ink2; }
 button.footlink.quiet:hover { background-color: $row_hover; color: $ink; }
 
@@ -637,12 +669,17 @@ scrollbar slider {
 scrollbar slider:hover { background-color: $ink2; }
 """)
 
-CSS = CSS_TEMPLATE.safe_substitute(PALETTES["light"])
-
-
-def build_css(theme="light", accent="blue", console_size="medium"):
-    return CSS_TEMPLATE.safe_substitute(
+def build_css(theme="light", accent="blue", console_size="medium",
+              still=False):
+    """The style sheet; *still* drops transitions for an instant swap."""
+    css = CSS_TEMPLATE.safe_substitute(
         palette_for(theme, accent, console_size))
+    if still:
+        css = re.sub(r"\n\s*transition:[^;]+;", "", css)
+    return css
+
+
+CSS = build_css()
 
 
 # ---------------------------------------------------------------------------
