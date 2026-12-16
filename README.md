@@ -1,13 +1,31 @@
 <div align="center">
 
-<img src="assets/xampp.svg" width="96" alt="XAMPP logo">
+<img src="assets/xampp.svg" width="88" alt="XAMPP logo">
 
 # XAMPP Control Panel for Linux
 
 A native GTK 3 panel to start, stop and watch your XAMPP services.<br>
 Soft neumorphic design, in light and dark.
 
-[Install](#install) · [Features](#features) · [Settings](#settings) · [Updating](#updating)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/neumorphic-meta-dark.svg">
+  <img src="assets/readme/neumorphic-meta-light.svg" width="610" alt="Linux · GTK 3 · Python · MIT License">
+</picture>
+
+<p>
+  <a href="#install"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/install-dark.svg">
+    <img src="assets/readme/install-light.svg" width="151" alt="Installation guide">
+  </picture></a>
+  <a href="https://github.com/Shahisha1/xampp-control-panel/releases"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/releases-dark.svg">
+    <img src="assets/readme/releases-light.svg" width="128" alt="View releases">
+  </picture></a>
+  <a href="https://github.com/Shahisha1/xampp-control-panel/issues"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/issues-dark.svg">
+    <img src="assets/readme/issues-light.svg" width="151" alt="Report an issue">
+  </picture></a>
+</p>
 
 <img src="screenshots/panel.png" width="760" alt="The panel in its light theme with Apache, MySQL and ProFTPD running, showing ports, uptime, PIDs, tools and the console">
 
