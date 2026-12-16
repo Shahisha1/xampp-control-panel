@@ -7,28 +7,27 @@
 A native GTK 3 panel to start, stop and watch your XAMPP services.<br>
 Soft neumorphic design, in light and dark.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/readme/neumorphic-meta-dark.svg">
-  <img src="assets/readme/neumorphic-meta-light.svg" width="610" alt="Linux · GTK 3 · Python · MIT License">
-</picture>
-
 <p>
-  <a href="#requirements"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/install-dark.svg">
-    <img src="assets/readme/install-light.svg" width="144" alt="Install">
+  <a href="#install"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-install-dark.svg">
+    <img src="assets/readme/panel-install-light.svg" width="168" alt="Install">
   </picture></a>
   <a href="https://github.com/Shahisha1/xampp-control-panel/releases"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/releases-dark.svg">
-    <img src="assets/readme/releases-light.svg" width="144" alt="Releases">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-releases-dark.svg">
+    <img src="assets/readme/panel-releases-light.svg" width="168" alt="Releases">
   </picture></a>
   <a href="https://github.com/Shahisha1/xampp-control-panel/issues"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/issues-dark.svg">
-    <img src="assets/readme/issues-light.svg" width="144" alt="Issues">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-issues-dark.svg">
+    <img src="assets/readme/panel-issues-light.svg" width="168" alt="Issues">
   </picture></a>
-  <a href="LICENSE"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/license-dark.svg">
-    <img src="assets/readme/license-light.svg" width="144" alt="License">
+  <a href="https://github.com/Shahisha1/xampp-control-panel"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-source-dark.svg">
+    <img src="assets/readme/panel-source-light.svg" width="168" alt="Source">
   </picture></a>
+</p>
+
+<p>
+  <a href="#requirements">Linux</a> &nbsp;·&nbsp; GTK 3 &nbsp;·&nbsp; Python &nbsp;·&nbsp; <a href="LICENSE">MIT License</a>
 </p>
 
 <img src="screenshots/panel.png" width="760" alt="The panel in its light theme with Apache, MySQL and ProFTPD running, showing ports, uptime, PIDs, tools and the console">
@@ -147,6 +146,7 @@ enabled = yes
 | `console_size` | `small`, `medium` or `large` |
 | `nickname` | Name shown in the greeting |
 | `editor` | Program used by the **Config** buttons, such as `code` or `kate` |
+| `xampp_root` | XAMPP installation directory |
 
 </details>
 
