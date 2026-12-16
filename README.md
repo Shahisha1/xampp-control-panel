@@ -8,10 +8,10 @@ A native GTK 3 panel to start, stop and watch your XAMPP services.<br>
 Soft neumorphic design, in light and dark.
 
 <p align="center">
-  <a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-install-dark.svg"><img src="assets/readme/panel-install-light.svg" width="150" alt="Install"></picture></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-releases-dark.svg"><img src="assets/readme/panel-releases-light.svg" width="150" alt="Releases"></picture></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel/issues"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-issues-dark.svg"><img src="assets/readme/panel-issues-light.svg" width="150" alt="Issues"></picture></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-source-dark.svg"><img src="assets/readme/panel-source-light.svg" width="150" alt="Source"></picture></a>
+  <a href="#install"><img src="assets/readme/panel-install-light.svg" width="150" alt="Install"></a>&nbsp;&nbsp;
+  <a href="https://github.com/Shahisha1/xampp-control-panel/releases"><img src="assets/readme/panel-releases-light.svg" width="150" alt="Releases"></a>&nbsp;&nbsp;
+  <a href="https://github.com/Shahisha1/xampp-control-panel/issues"><img src="assets/readme/panel-issues-light.svg" width="150" alt="Issues"></a>&nbsp;&nbsp;
+  <a href="https://github.com/Shahisha1/xampp-control-panel"><img src="assets/readme/panel-source-light.svg" width="150" alt="Source"></a>
 </p>
 
 <p><sub>LINUX &nbsp;·&nbsp; GTK 3 &nbsp;·&nbsp; PYTHON &nbsp;·&nbsp; <a href="LICENSE">MIT LICENSE</a></sub></p>
