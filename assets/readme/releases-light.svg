@@ -1,3 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="42" viewBox="0 0 128 42" role="img" aria-label="View releases">
-<rect x="4" y="7" width="120" height="31" rx="15.5" fill="#d9dbe0"/><rect x="1" y="4" width="120" height="31" rx="15.5" fill="#eceef2" stroke="#f8f9fc"/><circle cx="17" cy="19.5" r="4" fill="#f07835"/><text x="29" y="23.5" fill="#424650" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="700" letter-spacing=".35">VIEW RELEASES</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="64" viewBox="0 0 144 64" role="img" aria-label="Releases">
+<defs>
+ <filter id="soft" x="-30%" y="-45%" width="160%" height="190%">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+  <feOffset dx="4" dy="4" result="offset"/>
+  <feFlood flood-color="#a3b1c6" flood-opacity="0.9" result="darkColor"/>
+  <feComposite in="darkColor" in2="offset" operator="in" result="darkShadow"/>
+  <feOffset in="blur" dx="-4" dy="-4" result="offset2"/>
+  <feFlood flood-color="#ffffff" flood-opacity="1" result="lightColor"/>
+  <feComposite in="lightColor" in2="offset2" operator="in" result="lightShadow"/>
+  <feMerge><feMergeNode in="darkShadow"/><feMergeNode in="lightShadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+ </filter>
+</defs>
+<g filter="url(#soft)">
+ <rect x="9" y="17" width="126" height="30" rx="8" fill="#e0e5ec"/>
+</g>
+<circle cx="72" cy="27" r="0" fill="none"/>
+<text x="72" y="29" text-anchor="middle" dominant-baseline="middle" fill="#f07835" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="800">↗</text>
+<text x="72" y="39" text-anchor="middle" dominant-baseline="middle" fill="#596579" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="750" letter-spacing=".75">RELEASES</text>
 </svg>
