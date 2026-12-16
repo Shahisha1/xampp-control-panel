@@ -7,24 +7,42 @@
 A native GTK 3 panel to start, stop and watch your XAMPP services.<br>
 Soft neumorphic design, in light and dark.
 
-<p align="center">
-  <a href="#install" style="text-decoration:none"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-install-dark.svg">
-    <img src="assets/readme/panel-install-light.svg" width="180" alt="Install" style="display:block">
-  </picture></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel/releases" style="text-decoration:none"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-releases-dark.svg">
-    <img src="assets/readme/panel-releases-light.svg" width="180" alt="Releases" style="display:block">
-  </picture></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel/issues" style="text-decoration:none"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-issues-dark.svg">
-    <img src="assets/readme/panel-issues-light.svg" width="180" alt="Issues" style="display:block">
-  </picture></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel" style="text-decoration:none"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-source-dark.svg">
-    <img src="assets/readme/panel-source-light.svg" width="180" alt="Source" style="display:block">
-  </picture></a>
-</p>
+<table align="center">
+  <tr>
+    <td align="center">
+      <a href="#install">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-install-dark.svg">
+          <img src="assets/readme/panel-install-light.svg" width="150" alt="Install">
+        </picture>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Shahisha1/xampp-control-panel/releases">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-releases-dark.svg">
+          <img src="assets/readme/panel-releases-light.svg" width="150" alt="Releases">
+        </picture>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Shahisha1/xampp-control-panel/issues">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-issues-dark.svg">
+          <img src="assets/readme/panel-issues-light.svg" width="150" alt="Issues">
+        </picture>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Shahisha1/xampp-control-panel">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-source-dark.svg">
+          <img src="assets/readme/panel-source-light.svg" width="150" alt="Source">
+        </picture>
+      </a>
+    </td>
+  </tr>
+</table>
 
 <p><sub>LINUX &nbsp;·&nbsp; GTK 3 &nbsp;·&nbsp; PYTHON &nbsp;·&nbsp; <a href="LICENSE">MIT LICENSE</a></sub></p>
 
