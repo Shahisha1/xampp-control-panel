@@ -619,6 +619,27 @@ checkbutton check:checked {
 }
 checkbutton check:checked:hover { background-color: $accent_hover; }
 
+/* Dialog buttons get the same breathing room as the content above. */
+.dialog-action-box {
+    border-top: 1px solid $line;
+    padding: 14px 20px 18px;
+}
+.dialog-action-area button { margin-left: 10px; min-width: 64px; }
+
+/* Drop-down lists match the panel. */
+menu {
+    background-color: $panel2;
+    border: 1px solid $line;
+    padding: 6px;
+}
+menuitem {
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 10px;
+    color: $ink;
+}
+menuitem:hover { background-color: $accent_soft; color: $ink; }
+
 /* -- misc --------------------------------------------------------------- */
 
 separator.hairline {

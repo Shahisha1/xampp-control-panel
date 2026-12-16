@@ -63,6 +63,7 @@ class SettingsDialog(Gtk.Dialog):
         save = self.add_button("Save", Gtk.ResponseType.OK)
         save.get_style_context().add_class("btn")
         save.get_style_context().add_class("primary")
+        self.set_default_response(Gtk.ResponseType.OK)
 
         content = self.get_content_area()
         content.set_spacing(0)
@@ -90,6 +91,7 @@ class SettingsDialog(Gtk.Dialog):
         self.nickname = Gtk.Entry()
         self.nickname.set_text(setting("general", "nickname", ""))
         self.nickname.set_hexpand(True)
+        self.nickname.set_activates_default(True)
         self.nickname.get_accessible().set_name("Nickname in the greeting")
         general.pack_start(_field(
             "Nickname", self.nickname,
@@ -99,6 +101,7 @@ class SettingsDialog(Gtk.Dialog):
         self.editor = Gtk.Entry()
         self.editor.set_text(setting("general", "editor", ""))
         self.editor.set_hexpand(True)
+        self.editor.set_activates_default(True)
         self.editor.get_accessible().set_name("Editor command")
         general.pack_start(_field(
             "Editor", self.editor,
@@ -177,6 +180,7 @@ class SettingsDialog(Gtk.Dialog):
         self.root = Gtk.Entry()
         self.root.set_text(setting("general", "xampp_root", "") or XAMPP_ROOT)
         self.root.set_hexpand(True)
+        self.root.set_activates_default(True)
         self.root.get_accessible().set_name("XAMPP installation folder")
         system.pack_start(_field(
             "XAMPP folder", self.root,

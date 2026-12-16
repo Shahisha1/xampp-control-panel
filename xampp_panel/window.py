@@ -48,6 +48,7 @@ from .system import (
     human_duration,
     mysql_socket,
     pid_uptime,
+    port_open,
     primary_pid,
     read_pids,
     wait_for_exit,
@@ -101,6 +102,8 @@ class Panel(Gtk.ApplicationWindow):
         self._initial_row_mode = layout_mode_for_width(
             int_setting("window", "width", DEFAULT_WIDTH))
         self._expected_stops = set()
+        self._busy_ports = {}
+        self._problem_module = None
         self._update_info = None
         self._update_check_running = False
         self._destroyed = False
@@ -144,6 +147,7 @@ class Panel(Gtk.ApplicationWindow):
         self.page = content
         content.pack_start(self._build_header(), False, False, 0)
         content.pack_start(self._build_notice(), False, False, 0)
+        content.pack_start(self._build_problem(), False, False, 0)
         content.pack_start(self._build_modules(), False, False, 0)
         content.pack_start(self._build_tools(), False, False, 0)
         content.pack_start(self._build_console(), True, True, 0)
@@ -400,6 +404,96 @@ class Panel(Gtk.ApplicationWindow):
         self.notice = box
         return box
 
+    def _relayout_page(self):
+        """Lay the page out again after a notice appears or disappears.
+
+        As with the service rows, a queued resize inside the scrolled page
+        does not always reach the window, so ask for one directly.
+        """
+        def run():
+            if not self._destroyed:
+                self.queue_resize()
+                self.check_resize()
+            return False
+
+        GLib.idle_add(run)
+
+    # -- start problems ----------------------------------------------------
+
+    def _build_problem(self):
+        box = Gtk.Box(spacing=12)
+        box.get_style_context().add_class("notice")
+        box.set_no_show_all(True)
+
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        text.set_valign(Gtk.Align.CENTER)
+        self.problem_label = Gtk.Label(label="", xalign=0)
+        self.problem_label.get_style_context().add_class("notice-text")
+        self.problem_sub = Gtk.Label(label="", xalign=0)
+        self.problem_sub.get_style_context().add_class("notice-sub")
+        self.problem_sub.set_line_wrap(True)
+        text.pack_start(self.problem_label, False, False, 0)
+        text.pack_start(self.problem_sub, False, False, 0)
+        box.pack_start(text, True, True, 0)
+
+        for label, classes, callback in (
+                ("Dismiss", ("ghost", "quiet"), self._hide_problem),
+                ("View log", ("primary",), self._view_problem_log)):
+            button = Gtk.Button(label=label)
+            for name in ("btn", "sm") + classes:
+                button.get_style_context().add_class(name)
+            button.set_focus_on_click(False)
+            button.set_valign(Gtk.Align.CENTER)
+            button.connect("clicked", lambda _b, run=callback: run())
+            box.pack_start(button, False, False, 0)
+        self.problem = box
+        return box
+
+    def _check_ports(self, module):
+        """Warn when another program already holds a port *module* needs."""
+        taken = [port for port in module.ports if port_open(port)]
+        self._busy_ports[module.key] = taken
+        if taken:
+            self._log(f"{module.name}: {self._ports_message(taken)}",
+                      "err", module.key)
+
+    @staticmethod
+    def _ports_message(ports):
+        names = " and ".join(str(port) for port in ports)
+        if len(ports) == 1:
+            return f"Port {names} is already in use by another program."
+        return f"Ports {names} are already in use by another program."
+
+    def _verify_start(self, module):
+        """A little after a start, say so if the service is not running."""
+        if self._destroyed or module.key in self._expected_stops:
+            return False
+        if self._status(module)[0]:
+            if self._problem_module is module:
+                self._hide_problem()
+            return False
+        taken = self._busy_ports.get(module.key)
+        self._problem_module = module
+        self.problem_label.set_text(f"{module.name} did not start")
+        self.problem_sub.set_text(
+            self._ports_message(taken) if taken
+            else "The log may show why.")
+        self.problem.set_no_show_all(False)
+        self.problem.show_all()
+        self._relayout_page()
+        return False
+
+    def _hide_problem(self):
+        self._problem_module = None
+        self.problem.hide()
+        self._relayout_page()
+
+    def _view_problem_log(self):
+        module = self._problem_module
+        if module is not None:
+            self._hide_problem()
+            self._open_logs(module)
+
     def _show_update_notice(self, info, force=False):
         if not info or not info.get("newer"):
             return
@@ -411,6 +505,7 @@ class Panel(Gtk.ApplicationWindow):
         # reveal an empty notice. Allow recursion again before showing it.
         self.notice.set_no_show_all(False)
         self.notice.show_all()
+        self._relayout_page()
 
     def _dismiss_update_notice(self):
         version = (self._update_info or {}).get("version", "")
@@ -1119,6 +1214,9 @@ class Panel(Gtk.ApplicationWindow):
             self._log(f"{module.name} is already running.", "ok", module.key)
             self._refresh()
             return
+        if self.busy:
+            return
+        self._check_ports(module)
         self._run_async(
             f"Starting {module.name}",
             lambda: self._start_module(module),
@@ -1201,6 +1299,7 @@ class Panel(Gtk.ApplicationWindow):
         steps = []
         for module in MODULES:
             if not self._status(module)[0]:
+                self._check_ports(module)
                 steps.append((f"Starting {module.name}",
                               [XAMPP_CMD, module.start_cmd], module))
         if steps:
@@ -1260,6 +1359,8 @@ class Panel(Gtk.ApplicationWindow):
             self._expected_stops.discard(module.key)
         self._set_busy(False)
         self._refresh_soon()
+        if module is not None and label.startswith("Starting"):
+            GLib.timeout_add(2500, self._verify_start, module)
         return False
 
     def _run_sequence(self, steps):
@@ -1284,7 +1385,7 @@ class Panel(Gtk.ApplicationWindow):
                     ok, output = self._stop_mysql()
                 else:
                     ok, output = sudo_run(argv)
-                results.append((label, ok))
+                results.append((label, ok, module))
                 if output:
                     for line in output.splitlines():
                         GLib.idle_add(self._log_output, line)
@@ -1293,7 +1394,10 @@ class Panel(Gtk.ApplicationWindow):
         threading.Thread(target=run, daemon=True).start()
 
     def _done_sequence(self, results):
-        failed = [label for label, ok in results if not ok]
+        failed = [label for label, ok, _module in results if not ok]
+        for label, _ok, module in results:
+            if module is not None and label.startswith("Starting"):
+                GLib.timeout_add(2500, self._verify_start, module)
         if failed:
             self._log("Finished with errors: " + ", ".join(failed), "err")
         else:
