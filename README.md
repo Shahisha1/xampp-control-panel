@@ -7,9 +7,9 @@
 A native GTK 3 panel to start, stop and watch your XAMPP services.<br>
 Soft neumorphic design, in light and dark.
 
-<p align="center"><a href="https://github.com/Shahisha1/xampp-control-panel/releases/latest"><img src="assets/readme/panel-download.svg" width="37.6%" alt="Download latest release"></a><a href="#install"><img src="assets/readme/panel-install.svg" width="20.8%" alt="Install"></a><a href="https://github.com/Shahisha1/xampp-control-panel/issues"><img src="assets/readme/panel-issues.svg" width="20.8%" alt="Issues"></a><a href="https://github.com/Shahisha1/xampp-control-panel"><img src="assets/readme/panel-source.svg" width="20.8%" alt="Source"></a></p>
+<p align="center"><a href="https://github.com/Shahisha1/xampp-control-panel/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-download-dark.svg"><img src="assets/readme/panel-download.svg" width="37.6%" alt="Download latest release"></picture></a><a href="#install"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-install-dark.svg"><img src="assets/readme/panel-install.svg" width="20.8%" alt="Install"></picture></a><a href="https://github.com/Shahisha1/xampp-control-panel/issues"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-issues-dark.svg"><img src="assets/readme/panel-issues.svg" width="20.8%" alt="Issues"></picture></a><a href="https://github.com/Shahisha1/xampp-control-panel"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-source-dark.svg"><img src="assets/readme/panel-source.svg" width="20.8%" alt="Source"></picture></a></p>
 
-<p align="center"><a href="LICENSE"><img src="assets/readme/panel-facts.svg" width="100%" alt="Linux, GTK 3, Python 3, tested with XAMPP 8.5.13, MIT license"></a></p>
+<p align="center"><a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/panel-facts-dark.svg"><img src="assets/readme/panel-facts.svg" width="100%" alt="Linux, GTK 3, Python 3, tested with XAMPP 8.5.13, MIT license"></picture></a></p>
 
 <img src="screenshots/panel.png" width="760" alt="The panel in its light theme with Apache, MySQL and ProFTPD running, showing ports, uptime, PIDs, tools and the console">
 
