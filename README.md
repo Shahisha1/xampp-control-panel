@@ -7,14 +7,9 @@
 A native GTK 3 panel to start, stop and watch your XAMPP services.<br>
 Soft neumorphic design, in light and dark.
 
-<p align="center">
-  <a href="#install"><img src="assets/readme/panel-install-light.svg" width="150" alt="Install"></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel/releases"><img src="assets/readme/panel-releases-light.svg" width="150" alt="Releases"></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel/issues"><img src="assets/readme/panel-issues-light.svg" width="150" alt="Issues"></a>&nbsp;&nbsp;
-  <a href="https://github.com/Shahisha1/xampp-control-panel"><img src="assets/readme/panel-source-light.svg" width="150" alt="Source"></a>
-</p>
+<p align="center"><a href="https://github.com/Shahisha1/xampp-control-panel/releases/latest"><img src="assets/readme/panel-download.svg" width="37.6%" alt="Download latest release"></a><a href="#install"><img src="assets/readme/panel-install.svg" width="20.8%" alt="Install"></a><a href="https://github.com/Shahisha1/xampp-control-panel/issues"><img src="assets/readme/panel-issues.svg" width="20.8%" alt="Issues"></a><a href="https://github.com/Shahisha1/xampp-control-panel"><img src="assets/readme/panel-source.svg" width="20.8%" alt="Source"></a></p>
 
-<p><sub>LINUX &nbsp;·&nbsp; GTK 3 &nbsp;·&nbsp; PYTHON &nbsp;·&nbsp; <a href="LICENSE">MIT LICENSE</a></sub></p>
+<p align="center"><a href="LICENSE"><img src="assets/readme/panel-facts.svg" width="100%" alt="Linux, GTK 3, Python 3, tested with XAMPP 8.5.13, MIT license"></a></p>
 
 <img src="screenshots/panel.png" width="760" alt="The panel in its light theme with Apache, MySQL and ProFTPD running, showing ports, uptime, PIDs, tools and the console">
 
