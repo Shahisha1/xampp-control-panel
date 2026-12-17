@@ -146,6 +146,7 @@ You can also click **Update** in the footer, or run:
 ```sh
 xampp-control-panel-update           # install the latest release
 xampp-control-panel-update --check   # only report whether one exists
+xampp-control-panel --check-updates  # same check from the panel itself
 ```
 
 The updater validates the download, backs up your copy, rolls back on failure
@@ -173,7 +174,9 @@ xampp-control-panel/
 │   ├── settings_dialog.py   # Settings window
 │   ├── logview.py           # Log viewer
 │   └── ...
+├── assets/                  # Icons, fonts and README badges
 ├── packaging/               # Privileged helpers and desktop entry
+├── install.sh               # Installer, update.sh and uninstall.sh
 └── tests/
 ```
 
